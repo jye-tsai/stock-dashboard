@@ -3,11 +3,12 @@
 使用者要的提醒(2026-11-23 設定,門檻在 chips/kd_alert.json,可以直接改數字):
   第一段 hot  :收盤接近滿足區(離下緣 near_pct% 以內或更高)而且 K ≥ k_hot(超買)
   第二段 cross:近 recent_days 日收盤到過「接近」的位置,而且今天 KD 高檔死亡交叉(昨天 K≥D、今天 K<D,昨天 K 或 D ≥ cross_min)
-兩段都只描述指標狀態,不是買賣建議。"""
+  第三段 low  :(2026-12-16 加)低檔黃金交叉 ─ 昨天 K<D、今天 K>D,而且昨天 K 或 D ≤ low_k(預設 20);代表反彈可能開始,不看離滿足區多遠
+三段都只描述指標狀態,不是買賣建議。"""
 import os, json
 
 DEFAULT = {"enabled": True, "zone_lo": 39546, "zone_hi": 40991, "near_pct": 2.0,
-           "k_hot": 80, "cross_min": 70, "recent_days": 5, "n": 9, "min_days": 30}
+           "k_hot": 80, "cross_min": 70, "recent_days": 5, "low_k": 20, "low_cross": True, "n": 9, "min_days": 30}
 
 def load_cfg(path):
     cfg = dict(DEFAULT)
@@ -40,7 +41,8 @@ def evaluate(highs, lows, closes, cfg=None):
     near_recent = max(closes[-cfg["recent_days"]:]) >= line
     hot = k >= cfg["k_hot"]
     cross = pk >= pd_ and k < d and max(pk, pd_) >= cfg["cross_min"]
-    stage = "cross" if (cross and near_recent) else ("hot" if (near and hot) else None)
+    low = cfg.get("low_cross", True) and pk < pd_ and k > d and min(pk, pd_) <= cfg["low_k"]
+    stage = "cross" if (cross and near_recent) else ("hot" if (near and hot) else ("low" if low else None))
     where = (f"已進滿足區 {lo:,.0f}～{hi:,.0f}" if lo <= c <= hi else f"已超過滿足區上緣 {hi:,.0f}" if c > hi
              else f"離滿足區下緣 {lo:,.0f} 還差 {(lo - c) / c * 100:.1f}%")
     text = f"大盤日 KD(9,3,3) K {k:.1f} / D {d:.1f}(昨 {pk:.1f} / {pd_:.1f});收盤 {c:,.0f},{where}"
@@ -49,6 +51,8 @@ def evaluate(highs, lows, closes, cfg=None):
         alert = f"🔔 反彈提醒①:收盤 {c:,.0f} {where},KD 進超買(K {k:.1f} ≥ {cfg['k_hot']})"
     elif stage == "cross":
         alert = f"🔔🔔 反彈提醒②:KD 高檔死亡交叉(K {pk:.1f}→{k:.1f} 跌破 D {d:.1f}),收盤 {c:,.0f} {where}"
+    elif stage == "low":
+        alert = f"🔔 反彈提醒③:KD 低檔黃金交叉(K {pk:.1f}→{k:.1f} 突破 D {d:.1f}),反彈可能開始;收盤 {c:,.0f},{where}"
     return {"k": round(k, 1), "d": round(d, 1), "prev_k": round(pk, 1), "prev_d": round(pd_, 1), "close": c,
             "near": near, "stage": stage, "text": text, "alert": alert,
             "zone": [lo, hi], "near_line": round(line)}

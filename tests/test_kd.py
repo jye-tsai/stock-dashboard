@@ -55,6 +55,18 @@ class KdCalc(unittest.TestCase):
             if r["stage"] == "cross": break
         self.assertEqual(r["stage"], "cross"); self.assertIn("反彈提醒②", r["alert"]); self.assertLess(r["k"], r["d"])
 
+    def test_low_golden_cross(self):
+        h, l, c = flat(30, 40000)
+        for i in range(10):                                   # 連跌 → K、D 都壓到 20 以下
+            v = 40000 - (i + 1) * 500; h.append(v + 100); l.append(v - 100); c.append(v)
+        r = KD.evaluate(h, l, c, CFG); self.assertLess(r["k"], 20); self.assertIsNone(r["stage"])
+        for v in (35600, 36400):                              # 長紅反彈 → K 上穿 D
+            h.append(v + 50); l.append(v - 600); c.append(v)
+            r = KD.evaluate(h, l, c, CFG)
+            if r["stage"] == "low": break
+        self.assertEqual(r["stage"], "low"); self.assertIn("反彈提醒③", r["alert"]); self.assertGreater(r["k"], r["d"])
+        self.assertIsNone(KD.evaluate(h, l, c, dict(CFG, low_cross=False))["stage"])
+
     def test_cfg_file(self):
         cfg = KD.load_cfg(os.path.join(HERE, "..", "chips", "kd_alert.json"))
         self.assertEqual((cfg["zone_lo"], cfg["zone_hi"], cfg["k_hot"]), (39546, 40991, 80))

@@ -5,5 +5,7 @@
   "near_pct": 2.0,
   "k_hot": 80,
   "cross_min": 70,
-  "recent_days": 5
+  "recent_days": 5,
+  "low_k": 20,
+  "low_cross": true
 }
