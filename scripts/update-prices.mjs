@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 const PfCalc = createRequire(import.meta.url)('./calc.js');
 // 與前端共用的 data.json 編解碼(scripts/codec.js,UMD):v2 格式、確定性加密,沒變的 history 列 byte 相同,git 才有 delta
 const PfCodec = createRequire(import.meta.url)('./codec.js');
-import { scanAlerts, alertText, scheduleGapAlert } from './alerts.mjs';   // 停損 / 目標價 / 排程斷線判斷(純函式,tests/alerts.test.mjs 直接測)
+import { scanAlerts, alertText, scheduleGapAlert, indexAlerts } from './alerts.mjs';   // 停損 / 目標價 / 排程斷線判斷(純函式,tests/alerts.test.mjs 直接測)
 import { misQuote, misQuery, mergeLive } from './quote.mjs';                 // 即時價取捨:MIS 優先、Yahoo(延遲約 20 分)補(tests/quote.test.mjs)
 
 const FILE = process.env.DATA_FILE || 'data.json';
@@ -323,6 +323,13 @@ async function main() {
     data.history = Array.isArray(data.history) ? data.history : [];
     const entry = { date: day, mv: tot.mv, cost: tot.cost, un: tot.unreal, real: tot.realized, div: tot.dividend, ret: tot.totalReturn };
     if (taiex > 0) entry.taiex = taiex;
+    if (taiex > 0) {                                               // 大盤反彈追蹤(KD 交叉價 / 滿足區 / 破底):用前一交易日盤後的 chips/data/latest.json
+      try {
+        const lj = JSON.parse(fs.readFileSync(process.env.CHIPS_LATEST || 'chips/data/latest.json', 'utf8'));
+        const txt = indexAlerts(data, lj.kd, lj.date, taiex, stamp);
+        if (txt && !await pushLine(txt)) (indexAlerts.lastKeys || []).forEach(k => delete data.alerts[k]);   // 沒送出去 → 下一輪再試
+      } catch (e) { console.log('大盤反彈追蹤略過:', e.message); }
+    }
     const tsmcH = holdings.find(h => h.code === '2330');          // 台積電當前價(單獨拉出來比)
     if (tsmcH && tsmcH.price > 0) entry.tsmc = tsmcH.price;
     entry.prices = {};                                             // 各檔當日價(前端持股表 sparkline 用)

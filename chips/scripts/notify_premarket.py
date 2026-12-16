@@ -34,6 +34,8 @@ if D.get("headline"):
     lines.append("── 數據 ──")
 lines.append("｜".join(s(k) for k in ("dji", "sox", "tsm")))
 if n: lines.append(f"夜盤 {n['night_close']:,.0f}（{n['night_chg']:+,.0f}）")
+rb = t.get("rebound") or {}                                           # 反彈追蹤:KD 交叉價＋滿足區機率(夜盤試算)
+if rb.get("lines"): lines += ["── 反彈追蹤 ──"] + ["📈 " + x for x in rb["lines"][1:]]
 lines.append(os.getenv("SITE_URL", ""))
 msgs = [{"type": "text", "text": "\n".join(lines)}]
 card, site = os.path.join(d, f"card_pre_{t['date'].replace('/', '')}.png"), os.getenv("SITE_URL", "")

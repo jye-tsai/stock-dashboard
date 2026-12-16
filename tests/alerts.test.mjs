@@ -50,3 +50,26 @@ assert.match(scheduleGapAlert(gd, '2026-10-01 13:50', '2026-10-02 10:02', 'workf
 assert.deepEqual(Object.keys(gd.alerts).sort(), ['2330:stop', 'sched:2026-10-02']);   // 舊日期清掉、停損狀態不動
 assert.equal(scheduleGapAlert(gd, '2026-10-02 10:02', '2026-10-02 10:50', 'schedule'), '');  // 同一天只喊一次
 console.log('alerts.test: 排程斷線 9 個情境通過');
+
+// ─── 大盤反彈追蹤盤中提醒(indexAlerts / probAt)
+{
+  const { indexAlerts, probAt } = await import('../scripts/alerts.mjs');
+  const kd = { k: 15.6, d: 20.3, zone: [39546, 40991], near_line: 38755,
+    next: { type: 'golden', close: 36510, low: true },
+    prob: { floor: 34848, rv: 59, rows: [{ name: '滿足區下緣', target: 39546 }, { name: '滿足區上緣', target: 40991 }] } };
+  const d = { alerts: {} };
+  const p = probAt(36867, kd.prob);
+  assert.equal(p.length, 2); assert.ok(p[0].p20[1] > p[1].p20[1]); assert.equal(p[0].first, 45);
+  assert.equal(indexAlerts(d, kd, '2026/12/16', 36700, '2026-12-17 10:30'), '');            // 12:00 前不做 KD 試算
+  let t = indexAlerts(d, kd, '2026/12/16', 36700, '2026-12-17 12:05');
+  assert.match(t, /③低檔黃金交叉/); assert.match(t, /滿足區下緣 39,546:20日內/);
+  assert.equal(indexAlerts(d, kd, '2026/12/16', 36800, '2026-12-17 12:15'), '');            // 同一天不重發
+  t = indexAlerts(d, kd, '2026/12/16', 39600, '2026-12-17 13:00');
+  assert.match(t, /已進滿足區/); assert.doesNotMatch(t, /接近滿足區/);
+  assert.match(indexAlerts(d, kd, '2026/12/16', 34800, '2026-12-17 13:10'), /跌破近 60 日最低 34,848/);
+  assert.equal(indexAlerts({ alerts: {} }, kd, '2026/12/17', 39600, '2026-12-17 13:00'), '');   // 盤後已更新成今天的 kd → 不用
+  const d2 = { alerts: { 'ix:2026-12-16:zone': {} } };
+  indexAlerts(d2, kd, '2026/12/16', 36000, '2026-12-17 09:30');
+  assert.deepEqual(Object.keys(d2.alerts), []);                                              // 舊日期狀態清掉
+  console.log('alerts.test: 大盤反彈追蹤 8 個情境通過');
+}

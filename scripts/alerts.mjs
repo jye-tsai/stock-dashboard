@@ -73,3 +73,44 @@ export function scheduleGapAlert(data, prev, stamp, trigger) {
     '請檢查 Cloudflare Worker 的 Cron Triggers 是否還有 */10 1-5 * * *(cloudflare/README.md)',
   ].join('\n');
 }
+
+// ─── 大盤反彈追蹤盤中提醒(使用者 2026-12-17 要求盤前 / 盤中 / 盤後都要提醒)
+// kd = chips/data/latest.json 的 kd(前一交易日盤後算好:K/D、明天交叉價 next、滿足區 zone、接近線 near_line、機率參數 prob)
+// 每種事件一天只發一次,狀態記在 data.alerts['ix:YYYY-MM-DD:種類'];舊日期順手清掉。回傳要發的文字或 ''
+const ncdf = x => { const t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.SQRT2), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x / 2); return 0.5 * (1 + (x >= 0 ? y : -y)); };
+export function probAt(price, prob) {           // 跟 chips/scripts/kd.py prob_at 同一套:20 日內碰到(35%/45%/近20日波動的區間)、比跌破停損參考先到
+  if (!prob || !(price > 0)) return [];
+  const sig = [...new Set([0.35, 0.45, (prob.rv || 45) / 100])], out = [];
+  for (const r of prob.rows || []) {
+    if (r.target <= price * 1.001) continue;
+    const b = Math.log(r.target / price), dn = prob.floor < price ? Math.log(price / prob.floor) : 0;
+    const h = sig.map(s => 2 * (1 - ncdf(b / (s * Math.sqrt(20 / 250)))));
+    out.push({ name: r.name, target: r.target, p20: [Math.round(Math.min(...h) * 100), Math.round(Math.max(...h) * 100)], first: dn > 0 ? Math.round(dn / (b + dn) * 100) : null });
+  }
+  return out;
+}
+export function indexAlerts(data, kd, kdDate, taiex, stamp) {
+  const st = data.alerts && typeof data.alerts === 'object' ? data.alerts : (data.alerts = {});
+  const day = stamp.slice(0, 10), hhmm = +stamp.slice(11, 13) * 100 + +stamp.slice(14, 16);
+  for (const k of Object.keys(st)) if (k.startsWith('ix:') && !k.startsWith('ix:' + day)) delete st[k];
+  if (!kd || !(kd.k >= 0) || !(taiex > 0) || !kdDate || kdDate.replace(/\//g, '-') >= day) return '';   // 只用前一交易日盤後的 kd
+  const n0 = x => Math.round(x).toLocaleString('en-US'), ev = [];
+  const once = (kind, cond, text) => { const key = `ix:${day}:${kind}`; if (cond && !st[key]) { st[key] = { at: stamp, taiex }; ev.push({ key, text }); } };
+  const [zlo, zhi] = kd.zone || [], nx = kd.next || {}, floor = (kd.prob || {}).floor;
+  if (nx.close > 0 && hhmm >= 1200) {
+    const g = nx.type === 'golden';
+    once('cross', g ? taiex >= nx.close : taiex <= nx.close,
+      `🔔 盤中 KD 試算:若收在現價,KD 會${g ? (nx.low ? '③低檔黃金交叉' : '黃金交叉') : '死亡交叉'}(收盤${g ? '≥' : '≤'} ${n0(nx.close)} 成立)`);
+  }
+  once('near', kd.near_line > 0 && taiex >= kd.near_line && !(zlo > 0 && taiex >= zlo), `📈 接近滿足區:離下緣 ${n0(zlo)} 剩 ${((zlo / taiex - 1) * 100).toFixed(1)}%`);
+  once('zone', zlo > 0 && taiex >= zlo && taiex < zhi, `🔔 已進滿足區 ${n0(zlo)}～${n0(zhi)}(00981A 分批減碼區)`);
+  once('top', zhi > 0 && taiex >= zhi, `🔔 已超過滿足區上緣 ${n0(zhi)}`);
+  once('floor', floor > 0 && taiex <= floor, `⚠ 跌破近 60 日最低 ${n0(floor)}:破底翻失敗風險,反彈機率要重算`);
+  if (!ev.length) return '';
+  const L = [`🐶 大盤反彈追蹤 ${stamp.slice(11, 16)}`, `加權 ${n0(taiex)}(K ${kd.k} / D ${kd.d} 為前一交易日)`, ...ev.map(e => e.text)];
+  for (const r of probAt(taiex, kd.prob).filter(r => r.name.startsWith('滿足區')))
+    L.push(`${r.name} ${n0(r.target)}:20日內 ${r.p20[0]}~${r.p20[1]}%` + (r.first != null ? `｜比破 ${n0(floor)} 先到 ${r.first}%` : ''));
+  L.push('盤中價會變,以收盤為準;不是投資建議。');
+  indexAlerts.lastKeys = ev.map(e => e.key);
+  return L.join('\n');
+}

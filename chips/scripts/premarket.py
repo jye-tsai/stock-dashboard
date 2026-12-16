@@ -133,6 +133,26 @@ def taifex_night(day_date, until):
     out["night_chg"] = round(out["night_close"] - out["day_close"], 0); out["night_pct"] = round(out["night_chg"] / out["day_close"] * 100, 2)
     return out
 
+def premarket_rebound(kd, night):
+    """盤後 kd(含 next 交叉價、prob 機率參數)+ 夜盤收盤 → 盤前要提醒的幾行;沒有 kd 回 None"""
+    import kd as KD
+    if not kd or not kd.get("k"): return None
+    px = (night or {}).get("night_close"); base = px or kd.get("close")
+    L = [f"KD K {kd['k']} / D {kd['d']}(前一交易日收盤)"]
+    nx = kd.get("next") or {}
+    if nx.get("close"):
+        g = nx["type"] == "golden"
+        tag = ("③低檔黃金交叉" if nx.get("low") else "黃金交叉") if g else "死亡交叉"
+        gap = (f",夜盤 {px:,.0f} {'已達到' if (px >= nx['close']) == g else '還差 ' + format(abs(nx['close'] - px), ',.0f') + ' 點到'}這條線" if px else "")
+        L.append(f"今天收盤 {'≥' if g else '≤'} {nx['close']:,} → KD {tag}{gap}")
+    rows = KD.prob_at(base, kd.get("prob"))
+    for r in rows:
+        if r["name"].startswith("滿足區"):
+            L.append(f"{r['name']} {r['target']:,}(+{r['up_pct']}%):20 日內 {r['p20'][0]}～{r['p20'][1]}%"
+                     + (f"、比跌破 {kd['prob']['floor']:,} 先到 {r['first']}%" if r.get("first") is not None else ""))
+    if kd.get("prob") and base and base <= kd["prob"]["floor"]: L.append(f"⚠ 夜盤 {base:,.0f} 已低於近 60 日最低 {kd['prob']['floor']:,},破底翻失敗風險")
+    return {"base": base, "lines": L, "rows": rows, "next": nx}
+
 def main():
     now = tw_now(); target = premarket_target_day(now)                 # 週末跑 = 下週一的盤前(週日中午先發)
     today = target.strftime("%Y/%m/%d"); tag = target.strftime("%Y%m%d")
@@ -220,8 +240,13 @@ def main():
     except Exception as e: log(f"  描述卡失敗:{e.__class__.__name__}: {e}"); desc = None
     if desc:
         L.insert(1, desc["headline"] + "".join(f"\n・{a['name']} {a['label']}:" + ";".join(a["lines"]) for a in desc["aspects"]))
+    rb = None                                                          # 反彈追蹤(盤前版):拿盤後存的 KD 交叉價與機率參數,換成夜盤價重算
+    try:
+        rb = premarket_rebound(lj.get("kd") if prev else None, night)
+        if rb: L.append("【反彈追蹤(盤前,用夜盤試算)】\n" + "\n".join("・" + x for x in rb["lines"]))
+    except Exception as e: log(f"  反彈追蹤失敗:{e.__class__.__name__}: {e}")
     out = {"date": today, "generated_at": now.isoformat(timespec="seconds"), "us": us, "night": night, "prev": prev, "describe": desc,
-           "missing": missing, "log": LOG, "claude_text": "\n".join(L)}
+           "rebound": rb, "missing": missing, "log": LOG, "claude_text": "\n".join(L)}
     write_json(os.path.join(DATA, f"premarket_{tag}.json"), out, indent=1)            # 原子寫入
     write_json(os.path.join(DATA, "premarket_latest.json"), out, indent=1)
     write_text(os.path.join(DATA, f"premarket_{tag}_claude.txt"), out["claude_text"])

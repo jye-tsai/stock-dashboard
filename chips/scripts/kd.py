@@ -55,7 +55,7 @@ def evaluate(highs, lows, closes, cfg=None):
         alert = f"🔔 反彈提醒③:KD 低檔黃金交叉(K {pk:.1f}→{k:.1f} 突破 D {d:.1f}),反彈可能開始;收盤 {c:,.0f},{where}"
     return {"k": round(k, 1), "d": round(d, 1), "prev_k": round(pk, 1), "prev_d": round(pd_, 1), "close": c,
             "near": near, "stage": stage, "text": text, "alert": alert,
-            "zone": [lo, hi], "near_line": round(line)}
+            "zone": [lo, hi], "near_line": round(line), "k_raw": k, "d_raw": d}
 
 # ─────────────── 反彈目標機率表(2026-12-16 使用者要求每天追蹤) ───────────────
 from math import log as _ln, sqrt as _sqrt, erf as _erf
@@ -90,3 +90,24 @@ def rebound_prob(highs, lows, closes, cfg=None):
                      + (f"、比跌破 {floor:,.0f} 先到 {r['first']}%" if r["first"] is not None else ""))
     if not rows: lines.append("收盤已在所有目標之上")
     return {"close": c, "floor": round(floor), "rv": round(rv * 100, 1), "rows": rows, "lines": lines}
+
+def next_cross(k, d, h8, l8):
+    """下一個交易日收盤要到多少,KD 才會交叉(假設明天高低點不超出前 8 天範圍)。
+    K_new = 2/3K + RSV/3;K_new > D_new ⇔ K_new > D ⇔ RSV > 3D − 2K。回 {type: golden|death, close}。"""
+    rsv = max(0.0, min(100.0, 3 * d - 2 * k))
+    close = l8 + rsv / 100 * (h8 - l8)
+    return {"type": "golden" if k < d else "death", "close": round(close), "rsv": round(rsv, 1)}
+
+def prob_at(price, prob):
+    """拿盤後存的機率參數(目標價、停損參考、波動),換成新的價位(夜盤 / 盤中)重算;回同格式 rows"""
+    if not prob or not price: return []
+    sig = sorted({0.35, 0.45, (prob.get("rv") or 45) / 100}); floor = prob["floor"]; out = []
+    for r in prob.get("rows") or []:
+        t = r["target"]
+        if t <= price * 1.001: continue
+        b = _ln(t / price); dn = _ln(price / floor) if floor < price else 0.0
+        h20 = [2 * (1 - _ncdf(b / (s * _sqrt(20 / 250)))) for s in sig]
+        out.append({"name": r["name"], "target": t, "up_pct": round((t / price - 1) * 100, 1),
+                    "p20": [round(min(h20) * 100), round(max(h20) * 100)],
+                    "first": round(dn / (b + dn) * 100) if dn > 0 else None})
+    return out

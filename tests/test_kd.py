@@ -80,6 +80,15 @@ class KdCalc(unittest.TestCase):
         self.assertTrue(0 < hi["first"] < lo["first"] < 100)
         self.assertIsNone(KD.rebound_prob(h[:30], l[:30], c[:30], CFG))
 
+    def test_next_cross_and_prob_at(self):
+        nx = KD.next_cross(15.639, 20.306, 40456.67, 34847.88)              # 2026-12-16 實際數字:明天收 36,510 以上會黃金交叉
+        self.assertEqual((nx["type"], nx["close"]), ("golden", 36510))
+        self.assertEqual(KD.next_cross(85, 70, 41000, 38000)["type"], "death")
+        prob = {"floor": 34848, "rv": 59, "rows": [{"name": "滿足區下緣", "target": 39546}, {"name": "滿足區上緣", "target": 40991}]}
+        r = KD.prob_at(36867, prob)
+        self.assertEqual(r[0]["first"], 45); self.assertGreater(r[0]["p20"][1], r[1]["p20"][1])
+        self.assertEqual(KD.prob_at(41500, prob), [])
+
     def test_cfg_file(self):
         cfg = KD.load_cfg(os.path.join(HERE, "..", "chips", "kd_alert.json"))
         self.assertEqual((cfg["zone_lo"], cfg["zone_hi"], cfg["k_hot"]), (39546, 40991, 80))

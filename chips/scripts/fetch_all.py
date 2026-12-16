@@ -557,6 +557,12 @@ def kd_live(t, months=4):
         r["high"], r["low"] = got[date][0], got[date][1]
         try: r["prob"] = KD.rebound_prob(hs, ls, cs, cfg)          # 反彈目標機率表(每天盤後重算)
         except Exception as e: log(f"  反彈機率計算失敗:{e.__class__.__name__}: {e}")
+        try:                                                       # 明天收盤到多少 KD 會交叉(盤前 / 盤中提醒用)
+            nx = KD.next_cross(r["k_raw"], r["d_raw"], max(hs[-8:]), min(ls[-8:]))
+            r["next"] = dict(nx, h8=max(hs[-8:]), l8=min(ls[-8:]), low_k=cfg["low_k"],
+                             low=min(r["k_raw"], r["d_raw"]) <= cfg["low_k"])
+            r["text"] += f";下一交易日收盤{'≥' if nx['type'] == 'golden' else '≤'} {nx['close']:,} 會{'黃金' if nx['type'] == 'golden' else '死亡'}交叉"
+        except Exception as e: log(f"  KD 交叉價計算失敗:{e.__class__.__name__}: {e}")
     return r
 
 def fx_history(date, n=40):
