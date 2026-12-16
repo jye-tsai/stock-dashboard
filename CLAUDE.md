@@ -24,6 +24,7 @@
 - 每個觸發都帶來源(GitHub 執行紀錄標題如「股價 cloudflare」「籌碼 盤後 cronjob」);可靠度報表 `reports/triggers.md`(每週六)。
 - 圖卡與永豐轉圖(PNG)只在孤兒分支 `media`(`chips/scripts/push_media.sh` 每班重建、留 30 天),main 與本機 clone 看不到 PNG 是正常的;籌碼站與 LINE 用 raw.githubusercontent.com 的 media 網址。
 - 大盤反彈提醒(使用者 2026-11-23 要求,**成立時一定要提醒**):盤後 `fetch_all.kd_live` 抓證交所高低月表算日 KD(9,3,3),結果在當日 json 的 `kd` 與 claude.txt 的「【KD 追蹤】」。門檻在 `chips/kd_alert.json`(滿足區 39,546～40,991、離下緣 2% 內算接近)。①接近滿足區且 K≥80、②高檔死亡交叉、③低檔黃金交叉(昨 K 或 D ≤20、K 上穿 D;2026-12-16 加)→ LINE 盤後訊息最上面加「🔔 反彈提醒」;早班沒算到、後面班次才成立會補發一則短訊。盤後分析時看到「🔔」要在回覆第一句講。目的是使用者想趁反彈把弱勢 ETF 換到強勢 ETF。
+- 反彈目標機率表(使用者 2026-12-16 要求**每天追蹤**):同一班算在 `kd.prob`(`kd.rebound_prob`,隨機漫步模型,目標=5 日均 / 20 日均 / 滿足區上下緣 / 近 20 日高,停損參考=近 60 日最低),claude.txt「【反彈目標機率】」、LINE 帶滿足區兩條。盤後回覆要附這張表,並跟前一天比較變化。使用者部位:台積電與 0050 不動,只有 00981A 會依滿足區分批減碼。
 - 說書人(LINE / 籌碼站的奇幻・修仙・萬妖劇情)開關:`chips/story.json` 的 world(奇幻 / 修仙 / 萬妖 / 隨機 / 關閉);儀表板冒險主題的說書在 ⚙️ 設定。故事只包裝真實數字,看盤分析仍以數字為準。
 - 細節、Cron 清單、出事怎麼查:`cloudflare/README.md`。Worker 正本是 `cloudflare/worker.mjs`,改完要使用者自己貼到 Cloudflare。
 

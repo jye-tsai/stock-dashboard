@@ -56,3 +56,37 @@ def evaluate(highs, lows, closes, cfg=None):
     return {"k": round(k, 1), "d": round(d, 1), "prev_k": round(pk, 1), "prev_d": round(pd_, 1), "close": c,
             "near": near, "stage": stage, "text": text, "alert": alert,
             "zone": [lo, hi], "near_line": round(line)}
+
+# ─────────────── 反彈目標機率表(2026-12-16 使用者要求每天追蹤) ───────────────
+from math import log as _ln, sqrt as _sqrt, erf as _erf
+def _ncdf(x): return 0.5 * (1 + _erf(x / _sqrt(2)))
+
+def rebound_prob(highs, lows, closes, cfg=None):
+    """從今天收盤算各反彈目標「N 日內收盤碰到」的機率與「比跌破近 60 日低點先到」的機率。
+    模型:不預設漲跌方向的隨機漫步(對數價格),年化波動取 35% / 45% / 近 20 日實際波動,給區間(低~高);
+    先到機率 = 往下距離 /(往上距離+往下距離)(對數),跟波動無關。只描述距離與波動,不是預測。"""
+    cfg = cfg or DEFAULT
+    if len(closes) < 61: return None
+    c = closes[-1]; floor = min(lows[-60:])
+    rets = [_ln(closes[i] / closes[i - 1]) for i in range(len(closes) - 20, len(closes))]
+    m = sum(rets) / len(rets); rv = _sqrt(sum((x - m) ** 2 for x in rets) / (len(rets) - 1)) * _sqrt(250)
+    sigmas = sorted({0.35, 0.45, round(rv, 3)})
+    ma = lambda n: sum(closes[-n:]) / n
+    cand = [("5 日均", ma(5)), ("20 日均", ma(20)), ("滿足區下緣", cfg["zone_lo"]), ("滿足區上緣", cfg["zone_hi"]),
+            ("近 20 日高", max(highs[-20:]))]
+    rows = []
+    for name, t in sorted(cand, key=lambda x: x[1]):
+        if t <= c * 1.001: continue
+        b = _ln(t / c); dn = _ln(c / floor) if floor < c else 0.0
+        hit = lambda days: [2 * (1 - _ncdf(b / (s * _sqrt(days / 250)))) for s in sigmas]
+        h20, h60 = hit(20), hit(60)
+        first = dn / (b + dn) if dn > 0 else None
+        rows.append({"name": name, "target": round(t), "up_pct": round((t / c - 1) * 100, 1),
+                     "p20": [round(min(h20) * 100), round(max(h20) * 100)], "p60": [round(min(h60) * 100), round(max(h60) * 100)],
+                     "first": None if first is None else round(first * 100)})
+    lines = [f"從收盤 {c:,.0f} 起算;下檔停損參考 = 近 60 日最低 {floor:,.0f};年化波動 35%／45%／近 20 日 {rv * 100:.0f}%"]
+    for r in rows:
+        lines.append(f"{r['name']} {r['target']:,}(+{r['up_pct']}%):20 日內 {r['p20'][0]}～{r['p20'][1]}%、60 日內 {r['p60'][0]}～{r['p60'][1]}%"
+                     + (f"、比跌破 {floor:,.0f} 先到 {r['first']}%" if r["first"] is not None else ""))
+    if not rows: lines.append("收盤已在所有目標之上")
+    return {"close": c, "floor": round(floor), "rv": round(rv * 100, 1), "rows": rows, "lines": lines}

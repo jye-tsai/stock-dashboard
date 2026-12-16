@@ -51,6 +51,9 @@ def chips_lines():
     kd = t.get("kd") or {}                                            # 大盤日 KD;反彈提醒成立時放在最上面(門檻在 chips/kd_alert.json)
     if kd.get("alert"): L.insert(1, kd["alert"])
     if kd.get("text"): L.append(kd["text"])
+    pr = kd.get("prob") or {}                                         # 反彈目標機率:只帶滿足區兩條,訊息保持精簡
+    for r in [x for x in pr.get("rows") or [] if x["name"].startswith("滿足區")]:
+        L.append(f"📈 {r['name']} {r['target']:,}:20日內 {r['p20'][0]}~{r['p20'][1]}%" + (f"｜比破 {pr['floor']:,} 先到 {r['first']}%" if r.get("first") is not None else ""))
     MISS = {"inst": "外資現貨", "margin": "融資餘額", "opt": "選擇權", "pc": "P/C", "index": "加權指數",
             "mtx_retail": "小台散戶", "tmf_retail": "微台散戶", "txf.外資": "外資台指期"}
     miss = t.get("missing") or []; core = [MISS.get(k, k) for k in miss if k != "margin"]

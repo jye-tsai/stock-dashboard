@@ -67,6 +67,19 @@ class KdCalc(unittest.TestCase):
         self.assertEqual(r["stage"], "low"); self.assertIn("反彈提醒③", r["alert"]); self.assertGreater(r["k"], r["d"])
         self.assertIsNone(KD.evaluate(h, l, c, dict(CFG, low_cross=False))["stage"])
 
+    def test_rebound_prob(self):
+        h, l, c = flat(60, 40000)
+        for i in range(10):
+            v = 40000 - (i + 1) * 400; h.append(v + 100); l.append(v - 200); c.append(v)
+        r = KD.rebound_prob(h, l, c, CFG)
+        self.assertEqual(r["floor"], 35800)
+        names = [x["name"] for x in r["rows"]]
+        self.assertIn("滿足區下緣", names); self.assertIn("滿足區上緣", names)
+        lo, hi = [x for x in r["rows"] if x["name"] == "滿足區下緣"][0], [x for x in r["rows"] if x["name"] == "滿足區上緣"][0]
+        self.assertGreater(lo["p20"][1], hi["p20"][1]); self.assertGreaterEqual(lo["p60"][1], lo["p20"][1])
+        self.assertTrue(0 < hi["first"] < lo["first"] < 100)
+        self.assertIsNone(KD.rebound_prob(h[:30], l[:30], c[:30], CFG))
+
     def test_cfg_file(self):
         cfg = KD.load_cfg(os.path.join(HERE, "..", "chips", "kd_alert.json"))
         self.assertEqual((cfg["zone_lo"], cfg["zone_hi"], cfg["k_hot"]), (39546, 40991, 80))

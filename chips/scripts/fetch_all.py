@@ -551,8 +551,12 @@ def kd_live(t, months=4):
     ds = sorted(d for d in got if d <= date)
     if not ds or ds[-1] != date:
         log(f"  加權高低月表還沒更新到 {date}(最新 {ds[-1] if ds else '無'}),今天先不算 KD,後續班次再補"); return None
-    r = KD.evaluate([got[d][0] for d in ds], [got[d][1] for d in ds], [got[d][2] for d in ds], cfg)
-    if r: r["high"], r["low"] = got[date][0], got[date][1]
+    hs, ls, cs = [got[d][0] for d in ds], [got[d][1] for d in ds], [got[d][2] for d in ds]
+    r = KD.evaluate(hs, ls, cs, cfg)
+    if r:
+        r["high"], r["low"] = got[date][0], got[date][1]
+        try: r["prob"] = KD.rebound_prob(hs, ls, cs, cfg)          # 反彈目標機率表(每天盤後重算)
+        except Exception as e: log(f"  反彈機率計算失敗:{e.__class__.__name__}: {e}")
     return r
 
 def fx_history(date, n=40):
@@ -634,6 +638,8 @@ def finish_day(t, p):
     t["claude_text"] = claude_text(t, p)
     if t.get("kd"):
         t["claude_text"] += "\n【KD 追蹤】" + t["kd"]["text"] + ("\n" + t["kd"]["alert"] if t["kd"].get("alert") else ";提醒條件未成立")
+        if (t["kd"].get("prob") or {}).get("lines"):
+            t["claude_text"] += "\n【反彈目標機率】(隨機漫步模型,只看距離與波動,不是預測)\n" + "\n".join("・" + x for x in t["kd"]["prob"]["lines"])
     if (t.get("insight") or {}).get("lines"):
         t["claude_text"] += "\n【價量 / 籌碼解讀】\n" + "\n".join("・" + x for x in t["insight"]["lines"])
     pg = t.get("panghu") or {}
