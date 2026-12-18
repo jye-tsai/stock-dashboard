@@ -8,7 +8,8 @@
 import os, json
 
 DEFAULT = {"enabled": True, "zone_lo": 39546, "zone_hi": 40991, "near_pct": 2.0,
-           "k_hot": 80, "cross_min": 70, "recent_days": 5, "low_k": 20, "low_cross": True, "n": 9, "min_days": 30}
+           "k_hot": 80, "cross_min": 70, "recent_days": 5, "low_k": 20, "low_cross": True, "n": 9, "min_days": 30,
+           "buy_enabled": True, "buy_lo": 35500, "buy_hi": 36500, "buy_k": 20}
 
 def load_cfg(path):
     cfg = dict(DEFAULT)
@@ -53,9 +54,20 @@ def evaluate(highs, lows, closes, cfg=None):
         alert = f"🔔🔔 反彈提醒②:KD 高檔死亡交叉(K {pk:.1f}→{k:.1f} 跌破 D {d:.1f}),收盤 {c:,.0f} {where}"
     elif stage == "low":
         alert = f"🔔 反彈提醒③:KD 低檔黃金交叉(K {pk:.1f}→{k:.1f} 突破 D {d:.1f}),反彈可能開始;收盤 {c:,.0f},{where}"
+    # 回檔買回提醒④(2026-12-18 使用者賣出 00981A / 0050 後要求):只在「剛進入」時發,避免天天重複
+    buy = None
+    if cfg.get("buy_enabled", True) and len(closes) >= 2:
+        blo, bhi, bk, pc = cfg["buy_lo"], cfg["buy_hi"], cfg["buy_k"], closes[-2]
+        why = []
+        if pc > bhi >= c: why.append(f"收盤 {c:,.0f} 跌進回檔買回區 {blo:,.0f}～{bhi:,.0f}")
+        if pc >= blo > c: why.append(f"收盤 {c:,.0f} 跌破回檔買回區下緣 {blo:,.0f}(回檔比預期深)")
+        if pk > bk >= k: why.append(f"KD 回到低檔(K {pk:.1f}→{k:.1f} ≤ {bk})")
+        if why: buy = "📉 回檔提醒④:" + ";".join(why)
+    if buy: alert = (alert + "\n" + buy) if alert else buy
     return {"k": round(k, 1), "d": round(d, 1), "prev_k": round(pk, 1), "prev_d": round(pd_, 1), "close": c,
-            "near": near, "stage": stage, "text": text, "alert": alert,
-            "zone": [lo, hi], "near_line": round(line), "k_raw": k, "d_raw": d}
+            "near": near, "stage": stage, "text": text, "alert": alert, "buy_alert": buy,
+            "zone": [lo, hi], "near_line": round(line), "k_raw": k, "d_raw": d,
+            "buy_zone": [cfg["buy_lo"], cfg["buy_hi"]] if cfg.get("buy_enabled", True) else None}
 
 # ─────────────── 反彈目標機率表(2026-12-16 使用者要求每天追蹤) ───────────────
 from math import log as _ln, sqrt as _sqrt, erf as _erf

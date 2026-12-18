@@ -105,6 +105,9 @@ export function indexAlerts(data, kd, kdDate, taiex, stamp) {
   once('near', kd.near_line > 0 && taiex >= kd.near_line && !(zlo > 0 && taiex >= zlo), `📈 接近滿足區:離下緣 ${n0(zlo)} 剩 ${((zlo / taiex - 1) * 100).toFixed(1)}%`);
   once('zone', zlo > 0 && taiex >= zlo && taiex < zhi, `🔔 已進滿足區 ${n0(zlo)}～${n0(zhi)}(00981A 分批減碼區)`);
   once('top', zhi > 0 && taiex >= zhi, `🔔 已超過滿足區上緣 ${n0(zhi)}`);
+  const bz = kd.buy_zone || [];                                        // 回檔買回區(提醒④):盤中跌進區內 / 跌破下緣各發一次
+  once('buy', bz[1] > 0 && taiex <= bz[1] && taiex >= bz[0], `📉 回檔提醒④:跌進回檔買回區 ${n0(bz[0])}～${n0(bz[1])}`);
+  once('buylow', bz[0] > 0 && taiex < bz[0], `📉 回檔提醒④:跌破回檔買回區下緣 ${n0(bz[0])}(回檔比預期深)`);
   once('floor', floor > 0 && taiex <= floor, `⚠ 跌破近 60 日最低 ${n0(floor)}:破底翻失敗風險,反彈機率要重算`);
   if (!ev.length) return '';
   const L = [`🐶 大盤反彈追蹤 ${stamp.slice(11, 16)}`, `加權 ${n0(taiex)}(K ${kd.k} / D ${kd.d} 為前一交易日)`, ...ev.map(e => e.text)];

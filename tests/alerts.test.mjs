@@ -71,5 +71,9 @@ console.log('alerts.test: 排程斷線 9 個情境通過');
   const d2 = { alerts: { 'ix:2026-12-16:zone': {} } };
   indexAlerts(d2, kd, '2026/12/16', 36000, '2026-12-17 09:30');
   assert.deepEqual(Object.keys(d2.alerts), []);                                              // 舊日期狀態清掉
-  console.log('alerts.test: 大盤反彈追蹤 8 個情境通過');
+  const kd2 = { ...kd, buy_zone: [35500, 36500] }, d3 = { alerts: {} };
+  assert.match(indexAlerts(d3, kd2, '2026/12/17', 36400, '2026-12-18 10:00'), /跌進回檔買回區 35,500～36,500/);
+  assert.equal(indexAlerts(d3, kd2, '2026/12/17', 36300, '2026-12-18 10:10'), '');
+  assert.match(indexAlerts(d3, kd2, '2026/12/17', 35400, '2026-12-18 10:20'), /跌破回檔買回區下緣/);
+  console.log('alerts.test: 大盤反彈追蹤 11 個情境通過');
 }

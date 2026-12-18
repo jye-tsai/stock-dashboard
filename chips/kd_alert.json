@@ -7,5 +7,9 @@
   "cross_min": 70,
   "recent_days": 5,
   "low_k": 20,
-  "low_cross": true
+  "low_cross": true,
+  "buy_enabled": true,
+  "buy_lo": 35500,
+  "buy_hi": 36500,
+  "buy_k": 20
 }

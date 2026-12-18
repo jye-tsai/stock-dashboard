@@ -89,6 +89,18 @@ class KdCalc(unittest.TestCase):
         self.assertEqual(r[0]["first"], 45); self.assertGreater(r[0]["p20"][1], r[1]["p20"][1])
         self.assertEqual(KD.prob_at(41500, prob), [])
 
+    def test_buyback_alert(self):
+        cfg = dict(CFG, buy_enabled=True, buy_lo=35500, buy_hi=36500, buy_k=20)
+        h, l, c = flat(30, 38000)
+        h.append(37100); l.append(36200); c.append(36300)                  # 從 38,000 跌進 35,500～36,500
+        r = KD.evaluate(h, l, c, cfg)
+        self.assertIn("回檔提醒④", r["alert"]); self.assertIn("跌進回檔買回區", r["buy_alert"]); self.assertEqual(r["buy_zone"], [35500, 36500])
+        h.append(36400); l.append(36000); c.append(36100)                  # 隔天還在區內 → 不重複
+        self.assertNotIn("跌進回檔買回區", KD.evaluate(h, l, c, cfg)["buy_alert"] or "")
+        h.append(35600); l.append(35000); c.append(35200)                  # 跌破下緣 → 再提醒一次
+        self.assertIn("跌破回檔買回區下緣", KD.evaluate(h, l, c, cfg)["buy_alert"])
+        self.assertIsNone(KD.evaluate(h, l, c, dict(cfg, buy_enabled=False))["buy_zone"])
+
     def test_cfg_file(self):
         cfg = KD.load_cfg(os.path.join(HERE, "..", "chips", "kd_alert.json"))
         self.assertEqual((cfg["zone_lo"], cfg["zone_hi"], cfg["k_hot"]), (39546, 40991, 80))

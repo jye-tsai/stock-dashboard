@@ -150,6 +150,10 @@ def premarket_rebound(kd, night):
         if r["name"].startswith("滿足區"):
             L.append(f"{r['name']} {r['target']:,}(+{r['up_pct']}%):20 日內 {r['p20'][0]}～{r['p20'][1]}%"
                      + (f"、比跌破 {kd['prob']['floor']:,} 先到 {r['first']}%" if r.get("first") is not None else ""))
+    bz = kd.get("buy_zone")
+    if bz and base:
+        L.append(f"回檔買回區 {bz[0]:,}～{bz[1]:,}:" + (f"已在區內(以 {base:,.0f} 計)" if bz[0] <= base <= bz[1]
+                 else f"已低於下緣 {bz[0]:,}" if base < bz[0] else f"還要跌 {(base / bz[1] - 1) * 100:.1f}%({base - bz[1]:,.0f} 點)"))
     if kd.get("prob") and base and base <= kd["prob"]["floor"]: L.append(f"⚠ 夜盤 {base:,.0f} 已低於近 60 日最低 {kd['prob']['floor']:,},破底翻失敗風險")
     return {"base": base, "lines": L, "rows": rows, "next": nx}
 
