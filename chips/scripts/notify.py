@@ -168,6 +168,17 @@ def holdings_lines(d):
         L.append(f"⚠ 今日股價沒更新到收盤（最後 {pu or '無'}），上面是舊價；請檢查 Cloudflare 排程")
     return L
 
+def watch_lines(d, title="── 觀察(等買回)──"):
+    """holdings 裡 watch:true 的標的(張數 0、只看價):盤後 / 盤前 LINE 都帶一行價格。使用者 2026-12-19 要求追蹤 00878、0050"""
+    ws = [h for h in (d.get("holdings") or []) if h.get("watch") and (h.get("price") or 0) > 0]
+    if not ws: return []
+    L = [title]
+    for h in ws:
+        pc = h.get("prevClose") or 0
+        day = f"（{((h['price'] / pc) - 1) * 100:+.2f}%）" if pc > 0 else ""
+        L.append(f"{h.get('code','')} {(h.get('name') or '')[:6]}　{fmt2(h['price'])}{day}")
+    return L
+
 def trades_lines(d):
     """今日進出:比對前一交易日 history 的張數快照(update-prices.mjs 寫入 history[].lots)。
     張數減少 = 賣、增加 = 買;已實現只在有賣出時顯示(今日 已實現損益 − 前一交易日 history.real)。
@@ -222,7 +233,7 @@ def main():
         print(f"notify: {chip_date} 已通知過，略過"); return
     try:
         d = load_data_json()
-        if d: lines += holdings_lines(d) + trades_lines(d)
+        if d: lines += holdings_lines(d) + watch_lines(d) + trades_lines(d)
     except Exception as e:
         lines.append(f"（庫存段讀取失敗：{e.__class__.__name__}）"); print("notify: holdings error", repr(e))
     story = (read_json(os.path.join(DATA_DIR, "latest.json"), {}) or {}).get("story") or {}

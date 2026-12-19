@@ -103,7 +103,7 @@ export function indexAlerts(data, kd, kdDate, taiex, stamp) {
       `🔔 盤中 KD 試算:若收在現價,KD 會${g ? (nx.low ? '③低檔黃金交叉' : '黃金交叉') : '死亡交叉'}(收盤${g ? '≥' : '≤'} ${n0(nx.close)} 成立)`);
   }
   once('near', kd.near_line > 0 && taiex >= kd.near_line && !(zlo > 0 && taiex >= zlo), `📈 接近滿足區:離下緣 ${n0(zlo)} 剩 ${((zlo / taiex - 1) * 100).toFixed(1)}%`);
-  once('zone', zlo > 0 && taiex >= zlo && taiex < zhi, `🔔 已進滿足區 ${n0(zlo)}～${n0(zhi)}(00981A 分批減碼區)`);
+  once('zone', zlo > 0 && taiex >= zlo && taiex < zhi, `🔔 已進滿足區 ${n0(zlo)}～${n0(zhi)}`);
   once('top', zhi > 0 && taiex >= zhi, `🔔 已超過滿足區上緣 ${n0(zhi)}`);
   const bz = kd.buy_zone || [];                                        // 回檔買回區(提醒④):盤中跌進區內 / 跌破下緣各發一次
   once('buy', bz[1] > 0 && taiex <= bz[1] && taiex >= bz[0], `📉 回檔提醒④:跌進回檔買回區 ${n0(bz[0])}～${n0(bz[1])}`);
@@ -113,6 +113,8 @@ export function indexAlerts(data, kd, kdDate, taiex, stamp) {
   const L = [`🐶 大盤反彈追蹤 ${stamp.slice(11, 16)}`, `加權 ${n0(taiex)}(K ${kd.k} / D ${kd.d} 為前一交易日)`, ...ev.map(e => e.text)];
   for (const r of probAt(taiex, kd.prob).filter(r => r.name.startsWith('滿足區')))
     L.push(`${r.name} ${n0(r.target)}:20日內 ${r.p20[0]}~${r.p20[1]}%` + (r.first != null ? `｜比破 ${n0(floor)} 先到 ${r.first}%` : ''));
+  const ws = (data && data.holdings || []).filter(h => h.watch && h.price > 0);   // 觀察清單(等買回的 00878 / 0050):跟提醒一起帶現價
+  if (ws.length) L.push('觀察:' + ws.map(h => `${h.code} ${h.price}` + (h.prevClose > 0 ? `(${((h.price / h.prevClose - 1) * 100).toFixed(2)}%)` : '')).join('｜'));
   L.push('盤中價會變,以收盤為準;不是投資建議。');
   indexAlerts.lastKeys = ev.map(e => e.key);
   return L.join('\n');

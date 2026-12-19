@@ -46,4 +46,12 @@ class DayPL(unittest.TestCase):           # 今日損益:當天新買用買進�
              "history": [{"date": "2026-10-01", "lots": {"A": 1}, "costs": {"A": 100}}]}
         self.assertTrue(self.line(d).startswith("今日損益 +3,000（"), self.line(d))
 
+class Watch(unittest.TestCase):           # 2026-12-19 觀察清單:watch:true、張數 0 也列價格
+    def test_watch_lines(self):
+        d = {"holdings": [{"code": "0050", "name": "元大台灣50", "lots": 0, "watch": True, "price": 88, "prevClose": 90},
+                          {"code": "00878", "name": "國泰永續高股息", "lots": 0, "watch": True, "price": 0},
+                          {"code": "2330", "name": "台積電", "lots": 2, "price": 2000}]}
+        self.assertEqual(notify.watch_lines(d), ["── 觀察(等買回)──", "0050 元大台灣50　88.00（-2.22%）"])
+        self.assertEqual(notify.watch_lines({"holdings": []}), [])
+
 if __name__ == "__main__": unittest.main()

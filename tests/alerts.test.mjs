@@ -75,5 +75,8 @@ console.log('alerts.test: 排程斷線 9 個情境通過');
   assert.match(indexAlerts(d3, kd2, '2026/12/17', 36400, '2026-12-18 10:00'), /跌進回檔買回區 35,500～36,500/);
   assert.equal(indexAlerts(d3, kd2, '2026/12/17', 36300, '2026-12-18 10:10'), '');
   assert.match(indexAlerts(d3, kd2, '2026/12/17', 35400, '2026-12-18 10:20'), /跌破回檔買回區下緣/);
-  console.log('alerts.test: 大盤反彈追蹤 11 個情境通過');
+  const d4 = { alerts: {}, holdings: [{ code: '0050', watch: true, price: 88, prevClose: 90 }, { code: '2330', lots: 2, price: 2000 }] };
+  const t4 = indexAlerts(d4, kd2, '2026/12/17', 36400, '2026-12-18 10:00');
+  assert.match(t4, /觀察:0050 88\(-2\.22%\)/); assert.doesNotMatch(t4, /2330/);        // 觀察清單只帶 watch:true
+  console.log('alerts.test: 大盤反彈追蹤 12 個情境通過');
 }
