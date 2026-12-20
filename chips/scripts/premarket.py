@@ -35,6 +35,7 @@ ITEMS = [
     ("wti",  "WTI",        "CL=F",     "cl.f",   2, "fut"),
     ("twd",  "美元/台幣",  "TWD=X",    "usdtwd", 2, "px"),
     ("vix",  "VIX",        "^VIX",     "^vix",   2, "px"),
+    ("jpy",  "美元/日圓",  "JPY=X",    "usdjpy", 2, "px"),      # 總經燈號:日圓急升 = 套利資金撤出(2026-12-20 加)
 ]
 
 def yahoo(sym):
@@ -63,7 +64,7 @@ def fetch_raw(key, name, ysym, ssym, nd, kind):
     return {"key": key, "name": name, "nd": nd, "kind": kind, "src": "", "bars": None}
 
 LIVE_KINDS = ("fut",)          # 期貨 / 外匯近乎 24 小時交易:07:20 抓時下一個交易時段已開盤,最後一根是「盤中即時價」
-LIVE_KEYS = ("twd",)
+LIVE_KEYS = ("twd", "jpy")
 
 def trim_live(raw, ref):
     """把美股收盤之後才開的那根(期貨 / 外匯的盤中即時價)拿掉,只留跟美股同一天收的價。
@@ -249,8 +250,14 @@ def main():
         rb = premarket_rebound(lj.get("kd") if prev else None, night)
         if rb: L.append("【反彈追蹤(盤前,用夜盤試算)】\n" + "\n".join("・" + x for x in rb["lines"]))
     except Exception as e: log(f"  反彈追蹤失敗:{e.__class__.__name__}: {e}")
+    ml = None                                                          # 總經燈號(2026-12-20):資金面 / 匯率 / 情緒打燈
+    try:
+        from macro_lights import lights, text_block
+        ml = lights(us, lj if prev else None)
+        L.append(text_block(ml))
+    except Exception as e: log(f"  總經燈號失敗:{e.__class__.__name__}: {e}")
     out = {"date": today, "generated_at": now.isoformat(timespec="seconds"), "us": us, "night": night, "prev": prev, "describe": desc,
-           "rebound": rb, "missing": missing, "log": LOG, "claude_text": "\n".join(L)}
+           "rebound": rb, "lights": ml, "missing": missing, "log": LOG, "claude_text": "\n".join(L)}
     write_json(os.path.join(DATA, f"premarket_{tag}.json"), out, indent=1)            # 原子寫入
     write_json(os.path.join(DATA, "premarket_latest.json"), out, indent=1)
     write_text(os.path.join(DATA, f"premarket_{tag}_claude.txt"), out["claude_text"])

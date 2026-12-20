@@ -36,6 +36,9 @@ lines.append("｜".join(s(k) for k in ("dji", "sox", "tsm")))
 if n: lines.append(f"夜盤 {n['night_close']:,.0f}（{n['night_chg']:+,.0f}）")
 rb = t.get("rebound") or {}                                           # 反彈追蹤:KD 交叉價＋滿足區機率(夜盤試算)
 if rb.get("lines"): lines += ["── 反彈追蹤 ──"] + ["📈 " + x for x in rb["lines"][1:]]
+ml = t.get("lights") or {}                                            # 總經燈號(2026-12-20)
+if ml.get("lines"):
+    lines += ["── 總經燈號 ──"] + ["　".join(ml["lines"][i:i + 2]) for i in range(0, len(ml["lines"]), 2)] + ["→ " + ml["verdict"]]
 try:                                                                  # 觀察清單(watch:true,等買回的 00878 / 0050):昨收價
     from notify import load_data_json, watch_lines
     lines += watch_lines(load_data_json() or {}, "── 觀察(昨收)──")

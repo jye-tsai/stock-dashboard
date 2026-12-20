@@ -1,0 +1,11 @@
+{
+  "_說明": "總經燈號門檻(使用者 2026-12-19/20 要求每天追蹤)。red=警戒(資金收緊、大盤較可能回檔到買回區)、green=轉好(回檔可能等不到)。數字是參考值,可直接改。",
+  "us10y":  {"red_ge": 5.0,  "green_le": 4.5},
+  "dxy":    {"red_ge": 106,  "green_le": 103},
+  "twd":    {"red_ge": 33.3, "green_le": 32.5},
+  "vix":    {"red_ge": 30,   "green_le": 18},
+  "brent":  {"red_ge": 90,   "green_le": 75},
+  "jpy":    {"red_pct_le": -1.0, "yellow_pct_le": -0.5},
+  "fut":    {"red_le": -100000, "green_ge": -60000},
+  "spot":   {"red_le": -150, "green_ge": 150}
+}
