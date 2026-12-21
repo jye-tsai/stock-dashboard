@@ -563,6 +563,12 @@ def kd_live(t, months=4):
                              low=min(r["k_raw"], r["d_raw"]) <= cfg["low_k"])
             r["text"] += f";下一交易日收盤{'≥' if nx['type'] == 'golden' else '≤'} {nx['close']:,} 會{'黃金' if nx['type'] == 'golden' else '死亡'}交叉"
         except Exception as e: log(f"  KD 交叉價計算失敗:{e.__class__.__name__}: {e}")
+        try:                                                       # 進場點位檢討(2026-12-21 使用者要求每天收盤調整進場點位;只給建議)
+            from entry_review import review
+            pm = read_json(os.path.join(DATA, "premarket_latest.json")) or {}
+            r["entry"] = review(hs, ls, cs, r, cfg, (t.get("txf") or {}).get("外資"),
+                                pm.get("lights") if pm.get("date") == date else None)
+        except Exception as e: log(f"  進場點位檢討失敗:{e.__class__.__name__}: {e}")
     return r
 
 def fx_history(date, n=40):
@@ -646,6 +652,8 @@ def finish_day(t, p):
         t["claude_text"] += "\n【KD 追蹤】" + t["kd"]["text"] + ("\n" + t["kd"]["alert"] if t["kd"].get("alert") else ";提醒條件未成立")
         if (t["kd"].get("prob") or {}).get("lines"):
             t["claude_text"] += "\n【反彈目標機率】(隨機漫步模型,只看距離與波動,不是預測)\n" + "\n".join("・" + x for x in t["kd"]["prob"]["lines"])
+        if (t["kd"].get("entry") or {}).get("lines"):
+            t["claude_text"] += "\n【進場點位檢討】(只給建議,不自動改 kd_alert.json;回覆時跟前一天比、問使用者要不要調)\n" + "\n".join("・" + x for x in t["kd"]["entry"]["lines"])
     if (t.get("insight") or {}).get("lines"):
         t["claude_text"] += "\n【價量 / 籌碼解讀】\n" + "\n".join("・" + x for x in t["insight"]["lines"])
     pg = t.get("panghu") or {}
