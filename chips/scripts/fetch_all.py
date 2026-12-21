@@ -568,6 +568,14 @@ def kd_live(t, months=4):
             pm = read_json(os.path.join(DATA, "premarket_latest.json")) or {}
             r["entry"] = review(hs, ls, cs, r, cfg, (t.get("txf") or {}).get("外資"),
                                 pm.get("lights") if pm.get("date") == date else None)
+            en = r["entry"]
+            if cfg.get("buy_auto") and en and en.get("movable"):     # 使用者 2026-12-21:「每天調整」→ 自動寫入,明天起提醒④用新區間
+                old = [cfg["buy_lo"], cfg["buy_hi"]]; new = en["zone"]
+                with open(KD.BUY_ZONE_FILE, "w", encoding="utf-8") as f:
+                    json.dump({"date": date, "lo": new[0], "hi": new[1], "prev": old, "swing": en.get("swing"),
+                               "rule": "這波反彈(近 60 日最低→之後最高)0.5～0.618 回檔"}, f, ensure_ascii=False, indent=1)
+                en["lines"].insert(1, f"買回區自動調整:{old[0]:,}～{old[1]:,} → {new[0]:,}～{new[1]:,}(下一交易日起生效)" if old != new else f"買回區維持 {new[0]:,}～{new[1]:,}")
+                en["auto"] = {"from": old, "to": new}
         except Exception as e: log(f"  進場點位檢討失敗:{e.__class__.__name__}: {e}")
     return r
 

@@ -57,7 +57,9 @@ def chips_lines():
     en = kd.get("entry") or {}                                        # 進場點位檢討(2026-12-21):狀態 + 建議回檔區
     if en.get("status"):
         L.append("🎯 " + en["status"])
-        if en.get("zone"): L.append(f"🎯 建議回檔區 {en['zone'][0]:,}～{en['zone'][1]:,}（這波反彈 0.5～0.618 回檔）")
+        au = en.get("auto")
+        if au and au["from"] != au["to"]: L.append(f"🎯 買回區自動調整 {au['from'][0]:,}～{au['from'][1]:,} → {au['to'][0]:,}～{au['to'][1]:,}（明天起）")
+        elif en.get("zone"): L.append(f"🎯 買回區 {en['zone'][0]:,}～{en['zone'][1]:,}（這波反彈 0.5～0.618 回檔）")
     MISS = {"inst": "外資現貨", "margin": "融資餘額", "opt": "選擇權", "pc": "P/C", "index": "加權指數",
             "mtx_retail": "小台散戶", "tmf_retail": "微台散戶", "txf.外資": "外資台指期"}
     miss = t.get("missing") or []; core = [MISS.get(k, k) for k in miss if k != "margin"]

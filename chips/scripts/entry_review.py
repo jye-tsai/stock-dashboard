@@ -52,5 +52,6 @@ def review(highs, lows, closes, kd=None, cfg=None, fut=None, lights=None):
         lines.append(f"外資台指期淨 {fut['net']:,} 口" + (f"（{dn:+,}，{'空單減少' if (dn or 0) > 0 else '空單增加'}）" if dn is not None else ""))
     if lights and lights.get("verdict"):
         lines.append(f"總經燈號(盤前):★紅 {lights['key5'][0]} 綠 {lights['key5'][1]} → {lights['verdict']}")
-    return {"status": status, "zone": [z_lo, z_hi], "swing": [round(swing_lo), round(swing_hi)], "above20": above,
+    movable = not status.startswith("暫停") and rng >= swing_lo * 0.05 and z_lo < c   # 自動調整的條件:沒破底、反彈夠大(≥5%)、區間在收盤之下
+    return {"status": status, "zone": [z_lo, z_hi], "movable": movable, "swing": [round(swing_lo), round(swing_hi)], "above20": above,
             "ma5": round(ma5), "ma20": round(ma20), "p20_buy_hi": p20(b_hi), "p20_zone_hi": p20(z_hi), "lines": lines}

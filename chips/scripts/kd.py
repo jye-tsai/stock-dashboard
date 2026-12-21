@@ -9,13 +9,21 @@ import os, json
 
 DEFAULT = {"enabled": True, "zone_lo": 39546, "zone_hi": 40991, "near_pct": 2.0,
            "k_hot": 80, "cross_min": 70, "recent_days": 5, "low_k": 20, "low_cross": True, "n": 9, "min_days": 30,
-           "buy_enabled": True, "buy_lo": 35500, "buy_hi": 36500, "buy_k": 20}
+           "buy_enabled": True, "buy_lo": 35500, "buy_hi": 36500, "buy_k": 20, "buy_auto": False}
 
-def load_cfg(path):
+BUY_ZONE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "buy_zone.json")
+
+def load_cfg(path, zone_file=None):
+    """kd_alert.json 為底;buy_auto 開著時,chips/data/buy_zone.json(每天盤後自動調整的回檔買回區)蓋過 buy_lo / buy_hi"""
     cfg = dict(DEFAULT)
     try:
         with open(path, encoding="utf-8") as f: cfg.update({k: v for k, v in json.load(f).items() if k in DEFAULT})
     except (OSError, ValueError): pass
+    if cfg.get("buy_auto"):
+        try:
+            with open(zone_file or BUY_ZONE_FILE, encoding="utf-8") as f: z = json.load(f)
+            if z.get("lo") and z.get("hi") and z["lo"] < z["hi"]: cfg["buy_lo"], cfg["buy_hi"] = int(z["lo"]), int(z["hi"])
+        except (OSError, ValueError): pass
     return cfg
 
 def kd_series(highs, lows, closes, n=9):

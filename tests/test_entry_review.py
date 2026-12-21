@@ -28,4 +28,21 @@ class Review(unittest.TestCase):
     def test_short(self):
         self.assertIsNone(E.review([1] * 10, [1] * 10, [1] * 10))
 
+    def test_movable(self):
+        h, l, c = series([36500, 37500, 38500, 39500])
+        self.assertTrue(E.review(h, l, c)["movable"])
+        h, l, c = series([35000])
+        self.assertFalse(E.review(h, l, c)["movable"])         # 破底不自動調
+
+class ZoneFile(unittest.TestCase):                           # buy_auto:chips/data/buy_zone.json 蓋過 kd_alert.json
+    def test_load_cfg(self):
+        import json, tempfile, kd as KD
+        with tempfile.TemporaryDirectory() as tdir:
+            a, z = os.path.join(tdir, "a.json"), os.path.join(tdir, "z.json")
+            json.dump({"buy_lo": 35500, "buy_hi": 36500, "buy_auto": True}, open(a, "w"))
+            json.dump({"lo": 36700, "hi": 37200}, open(z, "w"))
+            cfg = KD.load_cfg(a, z); self.assertEqual((cfg["buy_lo"], cfg["buy_hi"]), (36700, 37200))
+            json.dump({"buy_lo": 35500, "buy_hi": 36500, "buy_auto": False}, open(a, "w"))
+            cfg = KD.load_cfg(a, z); self.assertEqual((cfg["buy_lo"], cfg["buy_hi"]), (35500, 36500))
+
 if __name__ == "__main__": unittest.main()

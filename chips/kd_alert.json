@@ -11,5 +11,6 @@
   "buy_enabled": true,
   "buy_lo": 35500,
   "buy_hi": 36500,
-  "buy_k": 20
+  "buy_k": 20,
+  "buy_auto": true
 }
