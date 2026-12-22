@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CFG_PATH = os.path.join(HERE, "..", "macro_lights.json")
 ICON = {"red": "🔴", "yellow": "🟡", "green": "🟢"}
 KEY5 = ("us10y", "dxy", "twd", "fut", "vix")          # 跟進場計畫最相關的 5 項
-MANUAL = ["Fed 會議 / 點陣圖 / 官員談話", "美國 CPI、PPI、PCE、非農(公布日)", "日本央行、台灣央行動向",
+MANUAL = ["CME FedWatch 下次會議升息機率(跟前一天比)", "Fed 會議 / 點陣圖 / 官員談話", "美國 CPI、PPI、PCE、非農(公布日)", "日本央行、台灣央行動向",
           "AI 大廠資本支出、台積電法說與月營收、輝達財報", "地緣政治(台海、中東)、美中關稅與晶片管制、美國國會與預算"]
 
 def load_cfg():
