@@ -89,7 +89,27 @@ export function probAt(price, prob) {           // 跟 chips/scripts/kd.py prob_
   }
   return out;
 }
-export function indexAlerts(data, kd, kdDate, taiex, stamp) {
+// 進場計畫(chips/entry_plan.json):到價那批的下單明細;張數 = 預算 ÷ 現價,取整張。回傳 [{ n, level, lines }]
+export function planOrders(plan, kd, holdings, taiex) {
+  if (!plan || !plan.enabled || plan.paused || !(taiex > 0) || taiex <= plan.stop) return [];
+  const n0 = x => Math.round(x).toLocaleString('en-US'), out = [];
+  for (const b of plan.batches || []) {
+    const level = b.level === 'zone_hi' ? ((kd && kd.buy_zone) || [])[1] : b.level;
+    if (b.done || !(level > 0) || taiex > level) continue;
+    let sum = 0, miss = false;
+    const lines = Object.entries(b.budget).map(([code, money]) => {
+      const h = (holdings || []).find(x => x.code === code), px = h && h.price;
+      if (!(px > 0)) { miss = true; return `${code} 抓不到現價,請看券商報價`; }
+      const lots = Math.max(1, Math.round(money / px / 1000)), amt = lots * px * 1000; sum += amt;
+      return `${code} 買 ${lots} 張 × ${px} 元 ≈ ${(amt / 10000).toFixed(1)} 萬`;
+    });
+    if (!miss) lines.push(`合計約 ${(sum / 10000).toFixed(1)} 萬(未含手續費)`);
+    out.push({ n: b.n, level, lines: [`🛒 進場計畫第 ${b.n} 批到價(大盤 ≤ ${n0(level)})`, ...lines] });
+  }
+  return out;
+}
+
+export function indexAlerts(data, kd, kdDate, taiex, stamp, plan) {
   const st = data.alerts && typeof data.alerts === 'object' ? data.alerts : (data.alerts = {});
   const day = stamp.slice(0, 10), hhmm = +stamp.slice(11, 13) * 100 + +stamp.slice(14, 16);
   for (const k of Object.keys(st)) if (k.startsWith('ix:') && !k.startsWith('ix:' + day)) delete st[k];
@@ -108,6 +128,7 @@ export function indexAlerts(data, kd, kdDate, taiex, stamp) {
   const bz = kd.buy_zone || [];                                        // 回檔買回區(提醒④):盤中跌進區內 / 跌破下緣各發一次
   once('buy', bz[1] > 0 && taiex <= bz[1] && taiex >= bz[0], `📉 回檔提醒④:跌進回檔買回區 ${n0(bz[0])}～${n0(bz[1])}`);
   once('buylow', bz[0] > 0 && taiex < bz[0], `📉 回檔提醒④:跌破回檔買回區下緣 ${n0(bz[0])}(回檔比預期深)`);
+  for (const o of planOrders(plan, kd, data && data.holdings, taiex)) once('plan' + o.n, true, o.lines.join('\n'));
   once('floor', floor > 0 && taiex <= floor, `⚠ 跌破近 60 日最低 ${n0(floor)}:破底翻失敗風險,反彈機率要重算`);
   if (!ev.length) return '';
   const L = [`🐶 大盤反彈追蹤 ${stamp.slice(11, 16)}`, `加權 ${n0(taiex)}(K ${kd.k} / D ${kd.d} 為前一交易日)`, ...ev.map(e => e.text)];

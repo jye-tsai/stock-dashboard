@@ -326,7 +326,8 @@ async function main() {
     if (taiex > 0) {                                               // 大盤反彈追蹤(KD 交叉價 / 滿足區 / 破底):用前一交易日盤後的 chips/data/latest.json
       try {
         const lj = JSON.parse(fs.readFileSync(process.env.CHIPS_LATEST || 'chips/data/latest.json', 'utf8'));
-        const txt = indexAlerts(data, lj.kd, lj.date, taiex, stamp);
+        let plan = null; try { plan = JSON.parse(fs.readFileSync('chips/entry_plan.json', 'utf8')); } catch (e) {}   // 進場計畫(到價附下單明細);沒檔案就略過
+        const txt = indexAlerts(data, lj.kd, lj.date, taiex, stamp, plan);
         if (txt && !await pushLine(txt)) (indexAlerts.lastKeys || []).forEach(k => delete data.alerts[k]);   // 沒送出去 → 下一輪再試
       } catch (e) { console.log('大盤反彈追蹤略過:', e.message); }
     }

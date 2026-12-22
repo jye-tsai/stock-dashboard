@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "stop": 34848,
+  "paused": false,
+  "batches": [
+    { "n": 1, "level": "zone_hi", "done": false, "budget": { "00878": 700000, "0050": 400000 } },
+    { "n": 2, "level": 35500, "done": false, "budget": { "00878": 750000, "0050": 600000 } }
+  ]
+}

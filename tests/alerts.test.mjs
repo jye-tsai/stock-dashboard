@@ -78,5 +78,17 @@ console.log('alerts.test: 排程斷線 9 個情境通過');
   const d4 = { alerts: {}, holdings: [{ code: '0050', watch: true, price: 88, prevClose: 90 }, { code: '2330', lots: 2, price: 2000 }] };
   const t4 = indexAlerts(d4, kd2, '2026/12/17', 36400, '2026-12-18 10:00');
   assert.match(t4, /觀察:0050 88\(-2\.22%\)/); assert.doesNotMatch(t4, /2330/);        // 觀察清單只帶 watch:true
-  console.log('alerts.test: 大盤反彈追蹤 12 個情境通過');
+  const plan = JSON.parse((await import('node:fs')).readFileSync(new URL('../chips/entry_plan.json', import.meta.url), 'utf8'));
+  plan.paused = false; plan.enabled = true; plan.batches.forEach(b => b.done = false);
+  const kd5 = { ...kd, buy_zone: [36700, 37200] }, hs = [{ code: '00878', watch: true, price: 27.2 }, { code: '0050', watch: true, price: 87 }];
+  const d5 = { alerts: {}, holdings: hs };
+  assert.doesNotMatch(indexAlerts(d5, kd5, '2026/12/22', 37300, '2026-12-23 10:00', plan), /第 1 批/);
+  const t5 = indexAlerts(d5, kd5, '2026/12/22', 37150, '2026-12-23 10:10', plan);
+  assert.match(t5, /第 1 批到價/); assert.match(t5, /00878 買 26 張 × 27.2 元/); assert.match(t5, /0050 買 5 張 × 87 元/); assert.match(t5, /合計約 114.2 萬/); assert.doesNotMatch(t5, /第 2 批/);
+  assert.equal(indexAlerts(d5, kd5, '2026/12/22', 37100, '2026-12-23 10:20', plan), '');                    // 同日不重發
+  assert.match(indexAlerts(d5, kd5, '2026/12/22', 35450, '2026-12-23 10:30', plan), /第 2 批到價/);
+  assert.doesNotMatch(indexAlerts({ alerts: {}, holdings: hs }, kd5, '2026/12/22', 34800, '2026-12-23 10:30', plan), /批到價/);   // 跌破先停
+  plan.batches[0].done = true;
+  assert.doesNotMatch(indexAlerts({ alerts: {}, holdings: hs }, kd5, '2026/12/22', 37000, '2026-12-23 10:30', plan), /第 1 批到價/);
+  console.log('alerts.test: 大盤反彈追蹤 + 進場計畫 19 個情境通過');
 }
