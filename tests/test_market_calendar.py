@@ -85,6 +85,13 @@ class Check(unittest.TestCase):
         def boom(): raise ConnectionError("down")
         c, _ = self.run_check(D(2026, 10, 6), now(2026, 10, 6), twse=boom)
         self.assertTrue(c)
+    def test_twse_next_year_table_keeps_cache(self):  # 12 月證交所換成隔年的表 → 今年剩下的休市日沿用快取
+        self.run_check(D(2026, 11, 30), now(2026, 11, 30), twse=lambda: [{"Name": "行憲紀念日", "Date": "1151225"}])
+        nxt = lambda: [{"Name": "開國紀念日", "Date": "1160101"}]
+        self.run_check(D(2026, 12, 23), now(2026, 12, 23), twse=nxt)
+        self.assertTrue(self.run_check(D(2026, 12, 25), now(2026, 12, 25), twse=nxt)[0])
+        self.assertTrue(self.run_check(D(2027, 1, 1), now(2027, 1, 1), twse=nxt)[0])
+        self.assertFalse(self.run_check(D(2026, 12, 28), now(2026, 12, 28), twse=nxt)[0])
     def test_typhoon(self):
         c, why = self.run_check(D(2026, 10, 23), now(2026, 10, 23), dgpa=lambda: page("明天停止上班、停止上課。"))
         self.assertTrue(c); self.assertIn("台北市停止上班", why)

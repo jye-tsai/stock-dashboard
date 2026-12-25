@@ -144,6 +144,11 @@ def check(day=None, now=None, twse=None, dgpa=None, manual_path=MANUAL_PATH, sta
         try:
             rows = (twse or fetch_twse)()
             hol = twse_closed_from_rows(rows)
+            # 證交所 12 月就把表換成隔年的(2026/12/25 因此漏判、照發 LINE)→ 新表沒有的年份沿用快取,不要整份蓋掉
+            years = {k.year for k in hol}
+            for k, v in (state.get("twse_holidays") or {}).items():
+                kd = parse_date(k)
+                if kd and kd.year not in years and kd.year >= now.year: hol[kd] = v
             state["twse_holidays"] = {fmt(k): v for k, v in sorted(hol.items())}
             state["twse_fetched_at"] = note["checked_at"]
             note["sources"]["twse"] = f"ok({len(hol)} 天)"
