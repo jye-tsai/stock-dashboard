@@ -679,6 +679,14 @@ def load_saved_day(date):
     x = read_json(os.path.join(DATA, f"{ymd(date)}.json"))
     if not x or x.get("date") != date or x.get("missing") or x.get("margin_note"): return None
     return raw_fields(x)
+def patch_saved_margin(p):
+    """前一交易日存檔的融資是沿用值(21:30 那班沒補到)→ 這次重抓到真值就寫回去。以前只拿來當對照沒存,2026/10/30 等 5 天的走勢圖一直是假的平線"""
+    path = os.path.join(DATA, f"{ymd(p['date'])}.json"); old = read_json(path)
+    if not old or not old.get("margin_note") or p.get("margin") is None: return
+    old["margin"] = p["margin"]; old.pop("margin_note")
+    old["missing"] = [k for k in old.get("missing") or [] if k != "margin"]
+    write_json(path, old, indent=1); log(f"  {p['date']} 融資補回真值 {p['margin']:,} 億")
+
 def finish_day(t, p):
     """補上依賴前一日的欄位:融資沿用、prev、claude_text、昨日摘要。"""
     if t.get("margin") is None and p.get("margin") is not None:
@@ -814,7 +822,8 @@ def main():
     t = collect(today, df_t)
     p = load_saved_day(prev)                       # 前一交易日已存檔且完整 → 直接用,不重打期交所 / 證交所
     if p: log(f"  前一交易日 {prev}:用已存檔資料")
-    else: p = collect(prev, df_p)
+    else:
+        p = collect(prev, df_p); patch_saved_margin(p)
     fill_index_from_saved(t); fill_index_from_saved(p)
     t["spf"] = spf_fetch(today)
     cleanup_pngs(ymd(today), {fn for v in t["spf"].values() for fn in v})

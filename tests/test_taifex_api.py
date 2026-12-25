@@ -92,6 +92,11 @@ class Blocked(unittest.TestCase):
         day, df = self.fa.latest_trading_day(); self.assertEqual(day, A)
         n = self.fa.collect(day, df)
         self.assertEqual((n["txf"], n["opt"], n["vix"], n["missing"]), (t["txf"], t["opt"], 37.88, []))
+    def test_saved_margin_patched(self):                                               # 沿用的融資,隔天抓到真值要寫回存檔
+        self.save({"date": A, "margin": 1.0, "margin_note": "沿用", "missing": ["margin", "opt"]})
+        self.fa.patch_saved_margin({"date": A, "margin": 6000.0})
+        t = C.read_json(os.path.join(self.data, "20261224.json"))
+        self.assertEqual(t, {"date": A, "margin": 6000.0, "missing": ["opt"]})
     def test_fill_skips_when_complete(self):
         self.save(self.full_day())
         with mock.patch.object(sys, "argv", ["x", "--fill"]), mock.patch.object(self.fa, "latest_trading_day", side_effect=AssertionError): self.fa.main()
