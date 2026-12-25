@@ -66,7 +66,10 @@ def taifex_post(path, data, tries=3, wait=8):
 def taifex_fut(date):
     r = taifex_post("futContractsDateDown", {"queryStartDate": date, "queryEndDate": date, "commodityId": ""})
     txt = decode(r.content)
-    if "商品名稱" not in txt: return None
+    if "商品名稱" not in txt:
+        # 休市日正常也沒有「商品名稱」;但回的是網頁(被擋 / 維護)就要看得出來(2026-12-25 整班失敗,紀錄只有一句「找不到近期資料」)
+        log(f"  期交所 {date} 沒有資料:HTTP {r.status_code} {' '.join(txt.split())[:80]!r}")
+        return None
     df = read_csv_text(txt)
     return df if not df.empty else None
 
@@ -281,6 +284,12 @@ def prev_trading_day(date):
         s = d.strftime("%Y/%m/%d"); df = taifex_fut(s)
         if df is not None and fut_ready(df): return s, df
     return None, None
+
+def closed_and_saved():
+    """今天休市、而且最近一份資料已經存過 → 回原因(抓不到也沒東西要補,不算失敗);否則回 ""。"""
+    from market_calendar import check
+    closed, why = check(save=False)
+    return why if closed and os.path.exists(os.path.join(DATA, "latest.json")) else ""
 
 def latest_trading_day():
     d = tw_now()
@@ -758,7 +767,10 @@ def main():
         if df_t is None or not fut_ready(df_t): sys.exit(f"{today} 期交所尚無資料或三大法人尚未算好")
     else:
         today, df_t = latest_trading_day()
-        if df_t is None: sys.exit("找不到近期資料")
+        if df_t is None:
+            why = closed_and_saved()
+            if why: print(f"今天休市({why}),期交所抓不到近期資料;沿用已存的 latest.json,不算失敗"); return
+            sys.exit("找不到近期資料")
     prev, df_p = prev_trading_day(today)
     log(f"今日 {today}｜前一交易日 {prev}")
     t = collect(today, df_t)

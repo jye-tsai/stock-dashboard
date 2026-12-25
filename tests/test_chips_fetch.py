@@ -33,6 +33,17 @@ class FetchParsing(unittest.TestCase):
         self.assertEqual(fa.fut_oi(df, "微型臺指期貨")["自營商"], {"long": 1000, "short": 900, "net": 100, "day_net": 100})
         self.assertEqual(fa.taifex_market_oi(D, "MTX"), 59000)
 
+    def test_all_blocked_on_holiday_is_not_failure(self):   # 2026-12-25:休市日期交所整站抓不到,三班都發失敗 LINE
+        import market_calendar as mc
+        from unittest import mock
+        with mock.patch.object(self.fa, "latest_trading_day", lambda: (None, None)), mock.patch.object(sys, "argv", ["x"]), \
+             tempfile.TemporaryDirectory() as d, mock.patch.object(self.fa, "DATA", d):
+            with mock.patch.object(mc, "check", lambda **k: (True, "行憲紀念日")):
+                with self.assertRaises(SystemExit): self.fa.main()      # 休市但沒存過資料 → 照樣失敗
+                open(os.path.join(d, "latest.json"), "w").close()
+                self.fa.main()                                          # 不丟 SystemExit
+            with mock.patch.object(mc, "check", lambda **k: (False, "")):
+                with self.assertRaises(SystemExit): self.fa.main()      # 開市日抓不到 → 照樣失敗、照樣通知
     def test_not_ready(self):
         self.fa.requests.post = FakeNet(not_ready=True).post
         self.assertFalse(self.fa.fut_ready(self.fa.taifex_fut(D)))
