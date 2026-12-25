@@ -63,7 +63,7 @@ def chips_lines():
     MISS = {"inst": "外資現貨", "margin": "融資餘額", "opt": "選擇權", "pc": "P/C", "index": "加權指數",
             "mtx_retail": "小台散戶", "tmf_retail": "微台散戶", "txf.外資": "外資台指期"}
     miss = t.get("missing") or []; core = [MISS.get(k, k) for k in miss if k != "margin"]
-    if core: L.append("⚠ 盤後尚未完整公布:" + "、".join(core) + ",後續班次自動更新")
+    if core: L.append("⚠ 盤後尚未完整公布:" + "、".join(core) + ",後續班次自動更新(最晚明早盤前)")
     if "margin" in miss: L.append("融資餘額待 21:30 更新(沿用前一交易日)")
     ins = (t.get("insight") or {}).get("lines") or []
     if ins: L += ["── 解讀 ──"] + ins            # 價量 / 籌碼衍生解讀(fetch_all 算好存在 json,這裡只轉貼;全部帶,訊息上限 4900 字綽綽有餘)

@@ -52,16 +52,17 @@ def shrink_png(src, path=None, colors=256):
     return path
 
 # ─────────────── 網路 ───────────────
-def get_json(get, url, params=None, headers=None, tries=3, wait=4, log=print, label=""):
+def get_json(get, url, params=None, headers=None, tries=3, wait=4, log=print, label="", start="{"):
     """GET 後確認回的是 JSON 物件;不是(證交所被擋時回 HTML / 空白)、連線錯誤或 5xx / 429 → 等 wait×次數 秒重試。
-    get = requests.get(傳進來,測試才能換成假網路)。全部失敗回 None,不丟例外。"""
+    get = requests.get(傳進來,測試才能換成假網路)。全部失敗回 None,不丟例外。
+    start:回應該用什麼開頭(期交所 API 回陣列 → "[")。"""
     for a in range(tries):
         why = ""
         try:
             r = get(url, params=params, headers=headers, timeout=30)
             status = getattr(r, "status_code", 200)
             if status == 429 or status >= 500: why = f"HTTP {status}"
-            elif r.text.strip().startswith("{"): return r.json()
+            elif r.text.strip().startswith(start): return r.json()
             else: why = f"非 JSON 回應 {r.text[:60]!r}"
         except Exception as e:
             why = f"{e.__class__.__name__}: {e}"

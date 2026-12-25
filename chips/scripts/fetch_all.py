@@ -9,6 +9,7 @@ fetch_all.py ─ 台股盤後籌碼一鍵抓取（期交所＋證交所＋永豐
   data/YYYYMMDD_claude.txt  貼給 Claude 的純文字數據表
   data/YYYYMMDD_spf_*.png   永豐 籌碼快訊／盤後快訊 轉圖
 用法：python scripts/fetch_all.py [YYYY/MM/DD]
+      python scripts/fetch_all.py --fill      最新一份缺期貨欄位才重抓(盤前那班先跑)
 """
 import sys, os, io, re, json, time, math, bisect, datetime as dt
 import requests, pandas as pd
@@ -17,6 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 # 刻意用 import *:backtest.py 透過 fa.build_describe / fa.POS_SPEC / fa.realized_vol… 取用 panghu 的東西,改成逐一 import 會讓回測壞掉
 from panghu import *                                             # 胖虎指標純計算:v2 對照 / v4 描述 / 位置百分位 / 一句話總結
 from panghu import _close, _amt, _pct, _mean, _lvl, _fmt, _run   # import * 不帶底線名稱,補上
+import taifex_api
 from common import tw_now, read_json, write_json, write_text, get_json, shrink_png, decode, read_csv_text, col, parse_tx   # 共用小工具(見 common.py)
 
 TAIFEX = "https://www.taifex.com.tw/cht/3/"
@@ -49,10 +51,22 @@ def num(x, default=0):
 def ymd(d): return d.replace("/", "")
 
 # 期交所偶爾很慢(2026-10-30 16:40 futContractsDateDown 讀取逾時 30 秒,整班失敗):逾時 / 連線錯 / 5xx 等一下重試,共 3 次
+# 2026-12-25 起網站回 403 真人驗證頁 → 不硬闖,這次執行改用期交所官方 API(taifex_api.py);每次執行先試一次網站,解除了會自動用回網站
+SITE_BLOCKED = False
+class ApiResp:
+    status_code = 200
+    def __init__(self, text): self.content = text.encode("utf-8")
+
 def taifex_post(path, data, tries=3, wait=8):
+    global SITE_BLOCKED
+    if SITE_BLOCKED: return ApiResp(taifex_api.csv_text(path, data, requests.get, log))
     for a in range(tries):
         try:
             r = requests.post(TAIFEX + path, data=data, headers=H, timeout=45)
+            if r.status_code in (403, 429):
+                log(f"  期交所網站擋自動抓取(HTTP {r.status_code}),改用期交所官方 API(當天資料多半隔天早上才有;沒有 VIX)")
+                SITE_BLOCKED = True
+                return ApiResp(taifex_api.csv_text(path, data, requests.get, log))
             if r.status_code < 500: return r
             why = f"HTTP {r.status_code}"
         except (requests.Timeout, requests.ConnectionError) as e:
@@ -68,7 +82,7 @@ def taifex_fut(date):
     txt = decode(r.content)
     if "商品名稱" not in txt:
         # 休市日正常也沒有「商品名稱」;但回的是網頁(被擋 / 維護)就要看得出來(2026-12-25 整班失敗,紀錄只有一句「找不到近期資料」)
-        log(f"  期交所 {date} 沒有資料:HTTP {r.status_code} {' '.join(txt.split())[:80]!r}")
+        if not SITE_BLOCKED: log(f"  期交所 {date} 沒有資料:HTTP {r.status_code} {' '.join(txt.split())[:80]!r}")
         return None
     df = read_csv_text(txt)
     return df if not df.empty else None
@@ -283,7 +297,26 @@ def prev_trading_day(date):
         if d.weekday() >= 5: continue
         s = d.strftime("%Y/%m/%d"); df = taifex_fut(s)
         if df is not None and fut_ready(df): return s, df
+        if SITE_BLOCKED and os.path.exists(os.path.join(DATA, f"{ymd(s)}.json")): return s, no_futures()   # API 只給最近一天,更早的看存檔
     return None, None
+
+def no_futures(): return pd.DataFrame(columns=["商品名稱", "身份別"])
+def twse_ready(date): return bool(twse_index(date) and twse_inst(date))
+
+FUT_KEYS = ("mtx_retail", "tmf_retail", "opt", "pc", "tx", "basis", "vix")
+FUT_MISS = {"mtx_retail", "tmf_retail", "opt", "pc", "txf.外資"}
+def fill_futures_from_saved(out):
+    """網站被擋時:這天之前存過的期貨欄位(還沒被擋時抓的、或 API 昨天給的)比現在抓到的多 → 沿用,不要拿缺的蓋掉好的"""
+    if not SITE_BLOCKED: return
+    old = read_json(os.path.join(DATA, f"{ymd(out['date'])}.json")) or {}
+    kept = [k for k in FUT_KEYS if out.get(k) is None and old.get(k) is not None]
+    kept += [k for k in ("txf", "mtx", "tmf") if not out.get(k) and old.get(k)]
+    for k in kept: out[k] = old[k]
+    if kept: log(f"  {out['date']} 沿用已存檔的:{'、'.join(kept)}")
+
+def futures_missing():
+    """最新一份存檔缺期貨欄位嗎(盤後先出證交所資料的那天)→ 盤前那班用 --fill 補"""
+    return bool(FUT_MISS & set((read_json(os.path.join(DATA, "latest.json")) or {}).get("missing") or []))
 
 def closed_and_saved():
     """今天休市、而且最近一份資料已經存過 → 回原因(抓不到也沒東西要補,不算失敗);否則回 ""。"""
@@ -298,6 +331,9 @@ def latest_trading_day():
         if d.weekday() < 5:
             df = taifex_fut(s)
             if df is not None and fut_ready(df): return s, df
+            if SITE_BLOCKED and twse_ready(s):
+                log(f"  {s} 期交所 API 還沒有這天的資料:先用證交所的指數 / 法人出當天的檔,期貨欄位標缺,隔天早上補")
+                return s, no_futures()
             if df is not None: log(f"  {s} 期交所三大法人尚未算好(未平倉全為 0),改用前一交易日")
         d -= dt.timedelta(days=1)
     return None, None
@@ -322,6 +358,7 @@ def collect(date, df):
         if out["tx"] and out.get("index") and out["tx"].get("close"):
             out["basis"] = round(out["tx"]["close"] - out["index"]["close"], 2)
     except Exception as e: log(f"  TX 收盤失敗：{e}"); out["tx"] = None
+    fill_futures_from_saved(out)
     missing = [k for k in ("opt", "pc", "index", "inst", "margin", "mtx_retail", "tmf_retail") if out.get(k) is None]
     if "外資" not in out["txf"]: missing.append("txf.外資")
     if missing:
@@ -761,6 +798,7 @@ def main():
         if k + 1 < len(argv) and argv[k + 1].isdigit(): n_back = int(argv[k + 1]); del argv[k + 1]   # 數字是 --backfill 的值，不是日期
         del argv[k]
     arg = [a for a in argv if not a.startswith("--")]
+    if "--fill" in argv and not futures_missing(): print("最新一份沒有缺期貨資料,不用補"); return
     if n_back: return backfill(n_back, arg[0] if arg else None, "--force" in argv)   # --force：連已存在的日子也重寫(補 VIX / 解讀)
     if arg:
         today = arg[0]; df_t = taifex_fut(today)

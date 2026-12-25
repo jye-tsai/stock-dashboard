@@ -96,6 +96,11 @@ jobs:
 
       # 盤前(平日 06:40 早班 + 07:20 備援;週日 12:00 先發週一 —— 週末跑時 premarket.py 標成下週一,週一早上那班同日已發只更新網站):美股收盤 / 債匯金油 / 台指期夜盤 / 台股前收
       # → data/premarket_*.json;抓不到的欄位標【缺】,不亂猜。這一班不跑盤後抓資料、不發盤後 LINE;盤前 LINE 同一天只發一次(premarket_notified.json)。
+      # 期交所網站擋自動抓取時,盤後先出證交所資料、期貨標缺(fetch_all.latest_trading_day);官方 API 約 06:36 更新 → 盤前這班先補前一交易日,沒缺就跳過
+      - name: 補前一交易日期貨
+        if: ${{ github.event.inputs.premarket == 'true' }}
+        continue-on-error: true
+        run: python chips/scripts/fetch_all.py --fill
       - name: 盤前資料（美股 / 夜盤 / 台股前收）
         if: ${{ github.event.inputs.premarket == 'true' }}
         run: python chips/scripts/premarket.py
