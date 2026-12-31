@@ -79,7 +79,7 @@ console.log('alerts.test: 排程斷線 9 個情境通過');
   const t4 = indexAlerts(d4, kd2, '2026/12/17', 36400, '2026-12-18 10:00');
   assert.match(t4, /觀察:0050 88\(-2\.22%\)/); assert.doesNotMatch(t4, /2330/);        // 觀察清單只帶 watch:true
   const plan = JSON.parse((await import('node:fs')).readFileSync(new URL('../chips/entry_plan.json', import.meta.url), 'utf8'));
-  plan.paused = false; plan.enabled = true; plan.batches.forEach(b => b.done = false);
+  plan.paused = false; plan.enabled = true; plan.batches.forEach(b => { b.done = false; delete b.target; });
   const kd5 = { ...kd, buy_zone: [36700, 37200] }, hs = [{ code: '00878', watch: true, price: 27.2 }, { code: '0050', watch: true, price: 87 }];
   const d5 = { alerts: {}, holdings: hs };
   assert.doesNotMatch(indexAlerts(d5, kd5, '2026/12/22', 37300, '2026-12-23 10:00', plan), /第 1 批/);
@@ -88,7 +88,12 @@ console.log('alerts.test: 排程斷線 9 個情境通過');
   assert.equal(indexAlerts(d5, kd5, '2026/12/22', 37100, '2026-12-23 10:20', plan), '');                    // 同日不重發
   assert.match(indexAlerts(d5, kd5, '2026/12/22', 35450, '2026-12-23 10:30', plan), /第 2 批到價/);
   assert.doesNotMatch(indexAlerts({ alerts: {}, holdings: hs }, kd5, '2026/12/22', 34800, '2026-12-23 10:30', plan), /批到價/);   // 跌破先停
+  plan.batches[0].target = { '00878': 21, '0050': 4 };                                                     // 分批買:只列還差的張數,買齊就不發
+  const held = (a, b) => ({ alerts: {}, holdings: [{ code: '00878', lots: a, price: 27.2 }, { code: '0050', lots: b, price: 87 }] });
+  const t6 = indexAlerts(held(9, 4), kd5, '2026/12/22', 37150, '2026-12-23 10:10', plan);
+  assert.match(t6, /00878 買 12 張/); assert.doesNotMatch(t6, /0050 買/); assert.match(t6, /合計約 32.6 萬/);
+  assert.doesNotMatch(indexAlerts(held(21, 4), kd5, '2026/12/22', 37150, '2026-12-23 10:10', plan), /第 1 批到價/);
   plan.batches[0].done = true;
   assert.doesNotMatch(indexAlerts({ alerts: {}, holdings: hs }, kd5, '2026/12/22', 37000, '2026-12-23 10:30', plan), /第 1 批到價/);
-  console.log('alerts.test: 大盤反彈追蹤 + 進場計畫 19 個情境通過');
+  console.log('alerts.test: 大盤反彈追蹤 + 進場計畫 21 個情境通過');
 }

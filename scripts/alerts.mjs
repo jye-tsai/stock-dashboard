@@ -89,7 +89,7 @@ export function probAt(price, prob) {           // 跟 chips/scripts/kd.py prob_
   }
   return out;
 }
-// 進場計畫(chips/entry_plan.json):到價那批的下單明細;張數 = 預算 ÷ 現價,取整張。回傳 [{ n, level, lines }]
+// 進場計畫(chips/entry_plan.json):到價那批的下單明細;張數 = target − 目前庫存,沒設 target 就用預算 ÷ 現價取整張。回傳 [{ n, level, lines }]
 export function planOrders(plan, kd, holdings, taiex) {
   if (!plan || !plan.enabled || plan.paused || !(taiex > 0) || taiex <= plan.stop) return [];
   const n0 = x => Math.round(x).toLocaleString('en-US'), out = [];
@@ -97,10 +97,14 @@ export function planOrders(plan, kd, holdings, taiex) {
     const level = b.level === 'zone_hi' ? ((kd && kd.buy_zone) || [])[1] : b.level;
     if (b.done || !(level > 0) || taiex > level) continue;
     let sum = 0, miss = false;
-    const lines = Object.entries(b.budget).map(([code, money]) => {
+    // 有 target(這批買完後該持有的總張數)→ 只買還差的張數,分批買時庫存一更新就自動扣掉;沒有才用預算 ÷ 現價
+    const held = code => +((holdings || []).find(x => x.code === code) || {}).lots || 0;
+    const need = b.target && Object.fromEntries(Object.entries(b.target).map(([c, t]) => [c, Math.max(0, Math.round(t - held(c)))]));
+    if (need && !Object.values(need).some(v => v > 0)) continue;            // 都買齊了,不發
+    const lines = Object.entries(need || b.budget).filter(([, v]) => v > 0).map(([code, v]) => {
       const h = (holdings || []).find(x => x.code === code), px = h && h.price;
-      if (!(px > 0)) { miss = true; return `${code} 抓不到現價,請看券商報價`; }
-      const lots = Math.max(1, Math.round(money / px / 1000)), amt = lots * px * 1000; sum += amt;
+      if (!(px > 0)) { miss = true; return `${code} ${need ? `買 ${v} 張,` : ''}抓不到現價,請看券商報價`; }
+      const lots = need ? v : Math.max(1, Math.round(v / px / 1000)), amt = lots * px * 1000; sum += amt;
       return `${code} 買 ${lots} 張 × ${px} 元 ≈ ${(amt / 10000).toFixed(1)} 萬`;
     });
     if (!miss) lines.push(`合計約 ${(sum / 10000).toFixed(1)} 萬(未含手續費)`);
