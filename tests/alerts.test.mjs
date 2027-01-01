@@ -97,3 +97,21 @@ console.log('alerts.test: 排程斷線 9 個情境通過');
   assert.doesNotMatch(indexAlerts({ alerts: {}, holdings: hs }, kd5, '2026/12/22', 37000, '2026-12-23 10:30', plan), /第 1 批到價/);
   console.log('alerts.test: 大盤反彈追蹤 + 進場計畫 21 個情境通過');
 }
+
+// ─── 每週分批買提醒(weeklyAlert)
+{
+  const { weeklyAlert } = await import('../scripts/alerts.mjs');
+  const plan = { enabled: true, stop: 34848, batches: [{ n: 1, target: { '00878': 8, '0050': 3 } }], weekly: { orders: [{ date: '2027-01-05', '00878': 1, '0050': 0 }, { date: '2027-01-12', '00878': 1, '0050': 1 }] } };
+  const mk = (a = 6) => ({ holdings: [{ code: '00878', lots: a, price: 28 }, { code: '0050', lots: 2, price: 90 }] }), lj = { kd: { buy_zone: [36700, 37200] }, derisk: { active: false } };
+  const d = mk(), r = weeklyAlert(d, plan, lj, 38800, '2027-01-05 12:50');
+  assert.match(r.text, /^🛒 今天的分批買 12:50\n00878 買 1 張 × 28 ≈ 2\.8 萬\n合計約 2\.8 萬/);
+  assert.equal(weeklyAlert(d, plan, lj, 38800, '2027-01-05 13:00'), null);                       // 一天一次
+  assert.equal(weeklyAlert(mk(), plan, lj, 38800, '2027-01-05 12:45'), null);                     // 還沒到
+  assert.equal(weeklyAlert(mk(), plan, lj, 38800, '2027-01-06 12:55'), null);                     // 不是買單日
+  assert.equal(weeklyAlert(mk(7), plan, lj, 38800, '2027-01-05 12:50'), null);                    // 已買
+  assert.match(weeklyAlert(mk(), plan, lj, 38800, '2027-01-12 12:50').text, /00878 買 2 張[^]*0050 買 1 張/);   // 漏買併入
+  assert.match(weeklyAlert(mk(), plan, { ...lj, derisk: { active: true } }, 38800, '2027-01-05 12:50').text, /先不要買/);
+  assert.match(weeklyAlert(mk(), plan, lj, 34800, '2027-01-05 12:50').text, /停買線/);
+  assert.equal(weeklyAlert(mk(), plan, lj, 37100, '2027-01-05 12:50'), null);                     // 已到第 1 批價位 → planOrders 發
+  console.log('alerts.test: 每週分批買 9 個情境通過');
+}

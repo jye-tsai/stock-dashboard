@@ -113,6 +113,26 @@ export function planOrders(plan, kd, holdings, taiex) {
   return out;
 }
 
+// 每週分批買(entry_plan.json weekly):當天 12:50 起發一次買單。張數 = 這天買完該持有的 − 目前庫存(多買自動扣、漏買自動補;算法同 chips/scripts/daily_plan.py)
+// 減碼警報中 / 大盤跌破停買線 → 改發「先不買」;大盤已到第 1 批價位 → planOrders 會發整批,這裡不發。回 { key, text } 或 null
+export function weeklyAlert(data, plan, latest, taiex, stamp) {
+  const day = stamp.slice(0, 10), key = `ix:${day}:weekly`, st = data.alerts && typeof data.alerts === 'object' ? data.alerts : (data.alerts = {});
+  const hhmm = stamp.slice(11, 16), orders = ((plan || {}).weekly || {}).orders || [], b = ((plan || {}).batches || []).find(x => x.n === 1 && !x.done);
+  if (!plan || !plan.enabled || !b || !b.target || st[key] || hhmm < '12:50' || hhmm > '13:30' || !orders.some(o => o.date === day)) return null;
+  const hs = data.holdings || [], rows = [];
+  let sum = 0;
+  for (const [code, t] of Object.entries(b.target)) {
+    const h = hs.find(x => x.code === code) || {}, later = orders.filter(o => o.date > day).reduce((s, o) => s + (o[code] || 0), 0);
+    const lots = Math.round(t - later - (+h.lots || 0));
+    if (lots > 0) { rows.push(`${code} 買 ${lots} 張` + (h.price > 0 ? ` × ${h.price} ≈ ${(lots * h.price / 10).toFixed(1)} 萬` : '')); sum += lots * (h.price || 0) / 10; }
+  }
+  if (!rows.length) return null;
+  const kd = (latest || {}).kd || {}, hi = (kd.buy_zone || [])[1], off = plan.paused || (taiex > 0 && taiex <= plan.stop) ? `大盤 ${Math.round(taiex)} 在停買線 ${plan.stop} 附近或以下` : ((latest || {}).derisk || {}).active ? '減碼警報中(第 5 條)' : '';
+  if (!off && hi > 0 && taiex > 0 && taiex <= hi) return null;
+  st[key] = { at: stamp, taiex };
+  return { key, text: (off ? [`⛔ 今天的分批買先不要買 ${hhmm}`, off, '原定:', ...rows] : [`🛒 今天的分批買 ${hhmm}`, ...rows, `合計約 ${sum.toFixed(1)} 萬(未含手續費)`, '買完記得到網站更新張數和成本']).join('\n') };
+}
+
 export function indexAlerts(data, kd, kdDate, taiex, stamp, plan) {
   const st = data.alerts && typeof data.alerts === 'object' ? data.alerts : (data.alerts = {});
   const day = stamp.slice(0, 10), hhmm = +stamp.slice(11, 13) * 100 + +stamp.slice(14, 16);

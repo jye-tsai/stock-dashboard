@@ -1,0 +1,8 @@
+{
+  "note": "2027 操作 5 條(使用者 2027-01-02 同意)的門檻,chips/scripts/daily_plan.py 每天盤後檢查。金額單位:萬。theme = 主題型 ETF 代號;代號結尾 A 的主動式 ETF 自動算進去",
+  "new_max_wan": 29,
+  "theme_max_wan": 97,
+  "add_loss_pct": 10,
+  "theme": ["00891", "00904", "00892", "00881", "0052"],
+  "sell": { "2330": { "lots": 0.3, "floor": 1.5, "near_pct": 5 } }
+}

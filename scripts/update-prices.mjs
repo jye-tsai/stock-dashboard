@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 const PfCalc = createRequire(import.meta.url)('./calc.js');
 // 與前端共用的 data.json 編解碼(scripts/codec.js,UMD):v2 格式、確定性加密,沒變的 history 列 byte 相同,git 才有 delta
 const PfCodec = createRequire(import.meta.url)('./codec.js');
-import { scanAlerts, alertText, scheduleGapAlert, indexAlerts } from './alerts.mjs';   // 停損 / 目標價 / 排程斷線判斷(純函式,tests/alerts.test.mjs 直接測)
+import { scanAlerts, alertText, scheduleGapAlert, indexAlerts, weeklyAlert } from './alerts.mjs';   // 停損 / 目標價 / 排程斷線判斷(純函式,tests/alerts.test.mjs 直接測)
 import { applyStops } from './stops.mjs';                                         // 成本停損:盤後算好寫回 holdings[].stop(tests/stops.test.mjs)
 import { misQuote, misQuery, mergeLive } from './quote.mjs';                 // 即時價取捨:MIS 優先、Yahoo(延遲約 20 分)補(tests/quote.test.mjs)
 
@@ -330,6 +330,8 @@ async function main() {
         let plan = null; try { plan = JSON.parse(fs.readFileSync('chips/entry_plan.json', 'utf8')); } catch (e) {}   // 進場計畫(到價附下單明細);沒檔案就略過
         const txt = indexAlerts(data, lj.kd, lj.date, taiex, stamp, plan);
         if (txt && !await pushLine(txt)) (indexAlerts.lastKeys || []).forEach(k => delete data.alerts[k]);   // 沒送出去 → 下一輪再試
+        const wk = weeklyAlert(data, plan, lj, taiex, stamp);                                                // 週二分批買:12:50 起提醒一次
+        if (wk && !await pushLine(wk.text)) delete data.alerts[wk.key];
       } catch (e) { console.log('大盤反彈追蹤略過:', e.message); }
     }
     const tsmcH = holdings.find(h => h.code === '2330');          // 台積電當前價(單獨拉出來比)

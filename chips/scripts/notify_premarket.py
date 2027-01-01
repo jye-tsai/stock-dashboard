@@ -27,6 +27,11 @@ if span:                                                              # 連假:�
     frm = next((v.get("from") for v in us.values() if v.get("from")), "?")
     lines.append(f"⚠ 連假:美股以下為 {frm} 收盤起 {span} 個交易日累計" + ("；夜盤只到第一晚" if (n or {}).get("lag") else ""))
 if t["missing"]: lines.append("⚠ 需手動補：" + "、".join(t["missing"]))
+try:                                                                  # 今天的策略(2027-01-02):放最前面,先看要不要動作
+    from daily_plan import lines_for
+    lines[1:1] = lines_for("pre", t["date"]) + ["────"]
+except Exception as e:
+    print("今天的策略略過:", repr(e))
 D = t.get("describe") or {}
 if D.get("headline"):
     lines.append(D["headline"])

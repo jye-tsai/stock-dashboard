@@ -259,6 +259,11 @@ def main():
         print(f"notify: {chip_date} 已通知過，略過"); return
     try:
         d = load_data_json()
+        if d and chip_date:                                         # 今天的檢討(2027-01-02):有沒有照計畫、有沒有違反 5 條;放在日期與警報後面
+            try:
+                from daily_plan import lines_for
+                rv = lines_for("post", chip_date); at = next((i for i, x in enumerate(lines) if x.startswith("加權 ")), 1); lines[at:at] = rv + ["────"]
+            except Exception as e: print("notify: 今天的檢討略過", repr(e))
         if d: lines += holdings_lines(d) + stop_lines(d) + watch_lines(d) + trades_lines(d)
     except Exception as e:
         lines.append(f"（庫存段讀取失敗：{e.__class__.__name__}）"); print("notify: holdings error", repr(e))
