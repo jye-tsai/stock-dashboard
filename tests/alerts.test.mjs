@@ -78,7 +78,8 @@ console.log('alerts.test: 排程斷線 9 個情境通過');
   const d4 = { alerts: {}, holdings: [{ code: '0050', watch: true, price: 88, prevClose: 90 }, { code: '2330', lots: 2, price: 2000 }] };
   const t4 = indexAlerts(d4, kd2, '2026/12/17', 36400, '2026-12-18 10:00');
   assert.match(t4, /觀察:0050 88\(-2\.22%\)/); assert.doesNotMatch(t4, /2330/);        // 觀察清單只帶 watch:true
-  const plan = JSON.parse((await import('node:fs')).readFileSync(new URL('../chips/entry_plan.json', import.meta.url), 'utf8'));
+  const codec = (await import('node:module')).createRequire(import.meta.url)('../scripts/codec.js');
+  const plan = await codec.decode(JSON.parse((await import('node:fs')).readFileSync(new URL('../chips/entry_plan.json', import.meta.url), 'utf8')));   // 混淆格式:順便驗證解得開
   plan.paused = false; plan.enabled = true; plan.batches.forEach((b, i) => { b.done = false; delete b.target; b.budget = [{ '00878': 700000, '0050': 400000 }, { '00878': 750000, '0050': 600000 }][i]; });   // 預算固定,不跟著使用者改計畫變
   const kd5 = { ...kd, buy_zone: [36700, 37200] }, hs = [{ code: '00878', watch: true, price: 27.2 }, { code: '0050', watch: true, price: 87 }];
   const d5 = { alerts: {}, holdings: hs };

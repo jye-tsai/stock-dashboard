@@ -8,12 +8,12 @@ const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
 const sample = {
   fees: { feeRate: 0.001425, feeDiscount: 0.4, taxRates: { '個股': 0.003, 'ETF': 0.001, '債券ETF-高收益': 0 } },
   holdings: [
-    { type: '個股', code: '2330', name: '台積電', cost: 1707.96, price: 2490, lots: 2.33 },
-    { type: 'ETF', code: '00981A', name: '主動統一台股增長', cost: 16.18, price: 32, lots: 160 },
+    { type: '個股', code: '2330', name: '台積電', cost: 1000.5, price: 1500, lots: 1.25 },
+    { type: 'ETF', code: '00981A', name: '主動統一台股增長', cost: 15.5, price: 20, lots: 30 },
     { type: '債券ETF-高收益', code: '00679B', name: '元大美債20年', cost: 30.5, price: 29.1, lots: 12.345 },
     { type: '未知類別', code: '6488', name: '環球晶', cost: 500, price: 0, lots: 1 }
   ],
-  '已實現損益': 465709, '股息收入': 231270
+  '已實現損益': 100000, '股息收入': 50000
 };
 function oldCompute(d) {
   const f = d.fees;
@@ -28,7 +28,7 @@ function oldCompute(d) {
   return { rows, t };
 }
 ok('compute == 舊前端公式', JSON.stringify(PfCalc.compute(sample)) === JSON.stringify(oldCompute(sample)));
-ok('totals 欄位', (() => { const t = PfCalc.totals(sample); return t.totalReturn === t.unreal + 465709 + 231270 && t.cost === oldCompute(sample).t.costAmt; })());
+ok('totals 欄位', (() => { const t = PfCalc.totals(sample); return t.totalReturn === t.unreal + 100000 + 50000 && t.cost === oldCompute(sample).t.costAmt; })());
 ok('compute 空資料', PfCalc.compute({}).rows.length === 0 && PfCalc.totals(null).mv === 0);
 
 /* ---------- 時序 ---------- */

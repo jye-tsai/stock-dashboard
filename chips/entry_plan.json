@@ -1,19 +1,4 @@
-{
-  "enabled": true,
-  "stop": 34848,
-  "paused": false,
-  "batches": [
-    { "n": 1, "level": "zone_hi", "done": false, "budget": { "00878": 350000, "00919": 350000, "0050": 400000 }, "target": { "00878": 12, "00919": 13, "0050": 4 } },
-    { "n": 2, "level": 35500, "done": false, "budget": { "00878": 375000, "00919": 375000, "0050": 600000 } }
-  ],
-  "weekly": {
-    "note": "第 1 批剩餘改每週二 13:00 固定買(使用者 2026-12-31 定案,00878 額度與 00919 平分);chips/scripts/daily_plan.py(盤前策略 / 盤後檢討)與 scripts/alerts.mjs weeklyAlert(盤中 12:50 提醒)都讀這段",
-    "orders": [
-      { "date": "2027-01-05", "00878": 1, "00919": 2, "0050": 0 },
-      { "date": "2027-01-12", "00878": 1, "00919": 2, "0050": 1 },
-      { "date": "2027-01-19", "00878": 1, "00919": 1, "0050": 0 },
-      { "date": "2027-01-26", "00878": 1, "00919": 1, "0050": 1 },
-      { "date": "2027-02-02", "00878": 2, "00919": 1, "0050": 0 }
-    ]
-  }
-}
+{"enc":2,"quotes":{},"head":"bAy+/DgWVmUGx9Ww+PkY28oWQFt5OtgmHyB2sT/GUWq2eiD2rcSe0uZmVJmDeVTNyWE5W+fVpzj3JJxh0uJemAfUjZTLfdmx+JuyfeQfiGHRigaVwhfXQ1hGkBk27jJs7sBCpyNRenudMvLpkPTAZJndHpe+luRfHt6gGchIipdJ1Q5OkmPB7wEwqo1d0orzBPoalyPH++2Xs346TeDfaCHoQ8DtbzynBV+XPyfAYefAhtB0HYEtUEU5MwMV6DMVpQMC9L3IIQ94CJGv9L7EFvRxBcCiK1Lr46LqLV9gZ9n3Euqt8b9ikh6qdFSeADpOsU2wPtJnRIomAc6vUoU0I9ydjIgRH7hoEOkVg9UaA3iJ+4LElxvl4N5019KfE3AmjppZGgSLegPjrpowyAgzSn16kt171mWBjqx8pIS34kSLrK8PXrG+G5y9cRVSI0LRVeDrHOsVFXphjXpq/pUbxzeStl+lr8CJzYSALl8GMIbh2WdWdnx95N/Fa3q/414z3WwC52kqXd1eYEP/wyZBFcU00FNBCIgGbtDovHiGDwM+mE18f5FDuPhTxfz3oWxTA5tvUaeT2frg9z6wn3HmcDmBgptxTwFQt2/0kQIWWcw6Qar248cj+W5ObCw68i+UFCCOHvBCtmuJAkhanSrRsCLMig+vaT5HLa2Y0i48qNFG0YRlgy7wXECpBDQZJO0AtmViIPF6WKurDhF5whW6o8d4ZraiHRzAIBAabIJEwa1eCJslS+LaA3mf6tFyOO7pHJMxJ24pD3/sbvb8UOTQGAo0YmzgDrwvX8v/mFctaKaH1cy9MJLg0cen+PxKlPEKD3bxGyGepVl4Fb+fK9zH1ucv/gP1Uw7hx4oNPkmr5JkN+1x2wv2spdBH6mS+At/5eH9cUN/BdyGtboV4rn9u5ar2/klwdMxpP4yl2N+aQalDcPH43rWFbjNzpNMM6w57g7RZb1uFFXdCcGtHb85TcaStJsYxyv93nGjGLyXkh7SYSeUI2MtGWOPYg7szi1V6Q+HMik+GFwDa7dT2H9zYjIJOa6P40eglvjwNclCNL+pJ/lNEfpJn5/ezRw2TsjEj12KcONi6/qXEZOdvEr4oTFfo4b4=",
+"hist":[
+
+]}

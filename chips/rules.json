@@ -1,8 +1,4 @@
-{
-  "note": "2027 操作 5 條(使用者 2027-01-02 同意)的門檻,chips/scripts/daily_plan.py 每天盤後檢查。金額單位:萬。theme = 主題型 ETF 代號;代號結尾 A 的主動式 ETF 自動算進去",
-  "new_max_wan": 29,
-  "theme_max_wan": 97,
-  "add_loss_pct": 10,
-  "theme": ["00891", "00904", "00892", "00881", "0052"],
-  "sell": { "2330": { "lots": 0.3, "floor": 1.5, "near_pct": 5 } }
-}
+{"enc":2,"quotes":{},"head":"dojQsSZFnN2kZBAbKuaNc3VfAK6439naHwYUYnzbZiml81I5FydUOw/nCUPIoubSzQjVjE6KhtbMPS81KoEYhVGgYcAJYEcYR5kwoVSEd22FGbgdBTreWuLYUPFBP+MPEZWA81VYNxZhUNoeV178hY+7dQJ6wbD7QZqvj4QY3UTbhOzGqbX2hODbQ3Lbo3LvtcxWCwavJIHZl4lw6YAXI3d6lLnc4CKh9WD6X+mwMjlEkvP+iPhsiyDRIKDKhxEvbkZvq3QBbT8Ldl/9MAZez5/H4wWKtIwrRXF+2dKbnEBnwJyZ3xV+HOiCm/x1YkmXzmJhPC5Vied4w5pawePm2IDsq9kZQbU/KFkbvQgVCqTYxrMhXdoVmntzDkoBX+5dFsPvLko9opJE2po2X5bBzQEaoBJYkubPIW4K1X8Il2Pm5yuEPXvC+OXraQfg5jHf+2L2FMeMQQ68eS9zNvb2O/QbpH/TrhuPpHT7fofdTBc9omeQ6ukAl0/W3H/8Cw8Z+4c9r7sWrUWRic1g16w5szjGkD8V1kpde1I=",
+"hist":[
+
+]}

@@ -15,7 +15,8 @@ iso = lambda d: str(d).replace("/", "-")
 md = lambda d: f"{int(d[5:7])}/{int(d[8:10])}（{WD[dt.date.fromisoformat(d).weekday()]}）"
 
 def load_cfg():
-    return read_json(os.path.join(ROOT, "entry_plan.json"), {}) or {}, read_json(os.path.join(ROOT, "rules.json"), {}) or {}
+    from notify import decode_data_json                                # 兩個檔都是混淆格式(含個人金額);看 / 改用 tools/private.mjs
+    return tuple(decode_data_json(read_json(os.path.join(ROOT, f), {}) or {}) for f in ("entry_plan.json", "rules.json"))
 
 def held(data): return {h["code"]: h for h in (data.get("holdings") or []) if h.get("code")}
 def lots(hs, c): return float((hs.get(c) or {}).get("lots") or 0)
