@@ -5,15 +5,15 @@ import { costStop, applyStops } from '../scripts/stops.mjs';
 import { alertText } from '../scripts/alerts.mjs';
 const { mergeServerFields } = createRequire(import.meta.url)('../scripts/calc.js');
 const cfg = { enabled: true, pct: 10, by_code: {}, off: [] };
-assert.equal(costStop({ code: '00878', cost: 28.26 }, 10), 25.44);      // ETF <50:0.01,往上取
-assert.equal(costStop({ code: '0050', cost: 90.87 }, 10), 81.8);        // ETF ≥50:0.05
-assert.equal(costStop({ code: '2330', cost: 1707.96 }, 10), 1540);      // 個股 ≥1000:5
+assert.equal(costStop({ code: '00878', cost: 28.25 }, 10), 25.43);      // ETF <50:0.01,往上取
+assert.equal(costStop({ code: '0050', cost: 90.85 }, 10), 81.8);        // ETF ≥50:0.05
+assert.equal(costStop({ code: '2330', cost: 1705 }, 10), 1535);      // 個股 ≥1000:5
 assert.equal(costStop({ code: '0050', cost: 100 }, 10), 90);            // 整除不多跳一檔
 assert.equal(costStop({ code: '0050', cost: 0 }, 10), 0);
 const d = { holdings: [
-  { code: '2330', cost: 1707.96, lots: 2.33, stop: 1600 }, { code: '0050', cost: 90.87, lots: 2, stop: 70 },
-  { code: '00878', cost: 28.26, lots: 6, stop: 0 }, { code: '00919', cost: 0, lots: 0, stop: 20 }] };
-assert.deepEqual(applyStops(d, cfg).map(c => [c.code, c.from, c.to]), [['0050', 70, 81.8], ['00878', 0, 25.44]]);
+  { code: '2330', cost: 1705, lots: 1, stop: 1600 }, { code: '0050', cost: 90.85, lots: 1, stop: 70 },
+  { code: '00878', cost: 28.25, lots: 1, stop: 0 }, { code: '00919', cost: 0, lots: 0, stop: 20 }] };
+assert.deepEqual(applyStops(d, cfg).map(c => [c.code, c.from, c.to]), [['0050', 70, 81.8], ['00878', 0, 25.43]]);
 assert.equal(d.holdings[0].stop, 1600); assert.equal(d.holdings[0].stopAuto, undefined);   // 自己設較緊 → 保留
 assert.equal(d.holdings[3].stop, 20);                                                      // 沒持股 → 自己設的不動
 assert.deepEqual(applyStops(d, cfg), []);                                                  // 同一天重跑不變

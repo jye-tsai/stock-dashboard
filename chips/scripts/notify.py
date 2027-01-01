@@ -279,8 +279,8 @@ def main():
     site = os.getenv("SITE_URL", "")
     if site: lines.append(site)
     text = "\n".join(lines)
-    print(text)
-    if DRY: return
+    if DRY: print(text); return                                       # repo 公開,執行紀錄別人看得到 → 只有本機試跑才印全文(含庫存)
+    print(f"notify: 訊息 {len(lines)} 行、{len(text)} 字(內容含庫存,不印)")
     import requests
     msgs = [{"type": "text", "text": text[:4900]}]
     card = os.path.join(DATA_DIR, f"card_post_{chip_date.replace('/', '')}.png") if chip_date else None

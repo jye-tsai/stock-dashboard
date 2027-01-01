@@ -7,8 +7,8 @@ PLAN = {"stop": 34848, "paused": False, "batches": [{"n": 1, "done": False, "bud
 RULES = {"new_max_wan": 29, "theme_max_wan": 97, "add_loss_pct": 10, "theme": ["00904"], "sell": {"2330": {"lots": 0.3, "floor": 1.5, "near_pct": 5}}}
 LATEST = {"index": {"close": 38800}, "derisk": {"active": False}, "kd": {"buy_zone": [36700, 37200]}}
 def data(a=6, b=2, tsmc=2150, extra=(), prev=None):
-    hs = [{"code": "00878", "lots": a, "price": 28, "cost": 28}, {"code": "0050", "lots": b, "price": 90, "cost": 90}, {"code": "2330", "lots": 2.33, "price": tsmc, "target": 3000, "cost": 1700}, *extra]
-    return {"holdings": hs, "history": [{"date": "2027-01-04", "lots": prev or {"00878": 6, "0050": 2, "2330": 2.33}, "costs": {"00904": 44}, "taiex": 38800, "ret": 0, "mv": 5e6}]}
+    hs = [{"code": "00878", "lots": a, "price": 28, "cost": 28}, {"code": "0050", "lots": b, "price": 90, "cost": 90}, {"code": "2330", "lots": 2.5, "price": tsmc, "target": 3000, "cost": 1700}, *extra]
+    return {"holdings": hs, "history": [{"date": "2027-01-04", "lots": prev or {"00878": 6, "0050": 2, "2330": 2.5}, "costs": {"00904": 44}, "taiex": 38800, "ret": 0, "mv": 5e6}]}
 S = lambda day, d, l=LATEST, p=PLAN: "\n".join(P.strategy(day, p, RULES, d, l))
 V = lambda day, d, l=LATEST, p=PLAN: "\n".join(P.review(day, p, RULES, d, l))
 
@@ -26,7 +26,7 @@ class DailyPlan(unittest.TestCase):
         self.assertIn("分批買已完成", V("2027-01-05", data(a=7))); self.assertIn("沒有違反", V("2027-01-05", data(a=7))); self.assertIn("比計畫少 00878 1 張", V("2027-01-05", data())); self.assertIn("比計畫多買 00878 2 張", V("2027-01-05", data(a=9)))
     def test_rules(self):
         t = V("2027-01-05", data(a=7, extra=[{"code": "00996A", "lots": 60, "price": 15, "cost": 15}])); self.assertIn("第一次買 90 萬", t); self.assertIn("第 3 條", t); self.assertNotIn("沒有違反", t)
-        t = V("2027-01-05", data(extra=[{"code": "00904", "lots": 10, "price": 38, "cost": 41}], prev={"00878": 6, "0050": 2, "2330": 2.33, "00904": 5})); self.assertIn("不該再加碼", t)
+        t = V("2027-01-05", data(extra=[{"code": "00904", "lots": 10, "price": 38, "cost": 41}], prev={"00878": 6, "0050": 2, "2330": 2.5, "00904": 5})); self.assertIn("不該再加碼", t)
         self.assertIn("共 120 萬", V("2027-01-05", data(extra=[{"code": "00981A", "lots": 60, "price": 20, "cost": 20}])))
         self.assertIn("但今天買了 00878 1 張", V("2027-01-05", data(a=7), dict(LATEST, derisk={"active": True})))
     def test_friday_week(self):

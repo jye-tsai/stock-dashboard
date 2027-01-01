@@ -14,6 +14,7 @@ import { applyStops } from './stops.mjs';                                       
 import { misQuote, misQuery, mergeLive } from './quote.mjs';                 // 即時價取捨:MIS 優先、Yahoo(延遲約 20 分)補(tests/quote.test.mjs)
 
 const FILE = process.env.DATA_FILE || 'data.json';
+const PUBLIC_LOG = !!process.env.GITHUB_ACTIONS;   // repo 公開,執行紀錄別人看得到 → 張數 / 成本 / 市值 / 停損價都不印
 
 // 讀:明文 / v1(整包一行密文)/ v2 都吃;寫:一律 v2(舊檔跑一次就自動升格)
 async function readData() { return PfCodec.decode(JSON.parse(fs.readFileSync(FILE, 'utf8'))); }
@@ -221,7 +222,7 @@ async function fromTpex() {
 
 // ─── LINE 推播:判斷在 alerts.mjs,這裡只負責送出。回傳是否送達(沒 secrets / 失敗 → false)
 async function pushLine(text) {
-  console.log('提醒:\n' + text);
+  console.log('提醒:' + (PUBLIC_LOG ? text.split('\n')[0] + '(內容不印)' : '\n' + text));
   const tok = process.env.LINE_CHANNEL_TOKEN, uid = process.env.LINE_USER_ID;
   if (!tok || !uid) { console.log('沒有 LINE secrets,提醒只寫 log'); return false; }
   if (process.env.LINE_RETRY) { console.log('push 衝突重跑輪:上一輪已送過,不重送'); return true; }
@@ -386,14 +387,14 @@ async function main() {
     if (stamp.slice(11, 16) >= '13:30') {                            // 收盤後:照持股成本重算停損價(設定 chips/stop_loss.json;失敗不影響股價更新)
       try {
         const ch = applyStops(data, JSON.parse(fs.readFileSync('chips/stop_loss.json', 'utf8')));
-        if (ch.length) console.log('成本停損更新:', ch.map(c => `${c.code} ${c.from || '無'} → ${c.to}`).join('、'));
+        if (ch.length) console.log('成本停損更新:', PUBLIC_LOG ? `${ch.length} 檔` : ch.map(c => `${c.code} ${c.from || '無'} → ${c.to}`).join('、'));
       } catch (e) { console.log('成本停損略過:', e.message); }
     }
 
     await sendAlerts(data, scanAlerts(data, stamp), stamp);   // 停損 / 目標價提醒(價格都更新完才檢查)
 
     await writeData(data);
-    console.log(`寫回:即時 ${liveHit} 檔、價格變動 ${changed} 檔;總市值 ${tot.mv}、總報酬 ${tot.totalReturn}(${stamp})`);
+    console.log(`寫回:即時 ${liveHit} 檔、價格變動 ${changed} 檔${PUBLIC_LOG ? '' : `;總市值 ${tot.mv}、總報酬 ${tot.totalReturn}`}(${stamp})`);
   } else {
     console.log('沒有「今日」的即時價(休市日或即時來源不通),維持原狀不寫檔;時間戳不前進');
   }
