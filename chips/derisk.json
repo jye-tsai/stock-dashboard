@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "ma": 20,
+  "days": 2,
+  "foreign_days": 10,
+  "foreign_pct": -2.0,
+  "fx_days": 20,
+  "fx_pct": 1.0
+}

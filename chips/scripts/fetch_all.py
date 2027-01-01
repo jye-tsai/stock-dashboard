@@ -625,6 +625,25 @@ def kd_live(t, months=4):
         except Exception as e: log(f"  進場點位檢討失敗:{e.__class__.__name__}: {e}")
     return r
 
+def derisk_live(t, months=9):
+    """減碼警報(chips/scripts/derisk.py):歷史 = 回測原始資料 + 每日存檔(較新,蓋過),最後一列是今天"""
+    import derisk as DR
+    cfg = DR.load_cfg()
+    if not cfg.get("enabled", True): return None
+    date = t["date"]; got = {}; y, m = int(date[:4]), int(date[5:7])
+    for _ in range(months):
+        for d, x in (read_json(os.path.join(DATA, "..", "backtest", "raw", f"{y}{m:02d}.json")) or {}).items():
+            r = DR.row(dict(x, date=d))
+            if r and d < date: got[d] = r
+        m -= 1
+        if m == 0: y, m = y - 1, 12
+    for x in recent_days(60, ymd(date)):
+        r = DR.row(x)
+        if r: got[x["date"]] = r
+    today = DR.row(t)
+    if not today: return None
+    return DR.evaluate([got[d] for d in sorted(got)] + [today], cfg)
+
 def fx_history(date, n=40):
     """date(含)之前最近 n 筆匯率日線(Yahoo),由舊到新"""
     out = {}
@@ -668,7 +687,7 @@ def describe_live(t, p, hist, cfg):
     return pg
 
 # ─────────────── 收尾 / 寫檔(單日與回補共用) ───────────────
-DERIVED = ("prev", "log", "claude_text", "insight", "panghu", "prev_summary", "generated_at", "spf", "story", "kd")
+DERIVED = ("prev", "log", "claude_text", "insight", "panghu", "prev_summary", "generated_at", "spf", "story", "kd", "derisk")
 def raw_fields(x):
     """只留 collect() 抓到的原始欄位(拿掉衍生 / 疊加的欄位)"""
     return {k: v for k, v in x.items() if k not in DERIVED}
@@ -708,8 +727,13 @@ def finish_day(t, p):
         kdr = kd_live(t)
         if kdr: t["kd"] = kdr
     except Exception as e: log(f"  KD 計算失敗(不影響數據):{e.__class__.__name__}: {e}")
+    try:                                                                  # 減碼警報(使用者 2027-01-01;門檻在 chips/derisk.json)
+        dr = derisk_live(t)
+        if dr: t["derisk"] = dr
+    except Exception as e: log(f"  減碼警報計算失敗(不影響數據):{e.__class__.__name__}: {e}")
     t["generated_at"] = tw_now().isoformat(timespec="seconds")
     t["claude_text"] = claude_text(t, p)
+    if t.get("derisk"): t["claude_text"] += "\n【減碼警報】(三燈全亮才成立;歷史約 2/3 是假警報,只用來減少大跌傷害)\n" + "\n".join("・" + x for x in t["derisk"]["lines"])
     if t.get("kd"):
         t["claude_text"] += "\n【KD 追蹤】" + t["kd"]["text"] + ("\n" + t["kd"]["alert"] if t["kd"].get("alert") else ";提醒條件未成立")
         if (t["kd"].get("prob") or {}).get("lines"):
