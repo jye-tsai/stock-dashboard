@@ -45,7 +45,7 @@
   TX 收盤：CSV 無收盤價欄
   2026/12/31 沿用已存檔的:mtx_retail、tmf_retail、opt、pc、tx、basis、vix、txf、mtx、tmf
   前一交易日 2026/12/30:用已存檔資料
-  永豐抓取失敗（ConnectTimeout: HTTPSConnectionPool(host='www.spf.com.tw', port=443): Max retries exceeded with url: /sinopacSPF/research/list.do?id=1709f20d3ff00000d8e2039e8984ed51 (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.spf.com.tw', port=443) at 0x7f9f08b89790>, 'Connection to www.spf.com.tw timed out. (connect timeout=30)'))），略過
+  永豐抓取失敗（ConnectTimeout: HTTPSConnectionPool(host='www.spf.com.tw', port=443): Max retries exceeded with url: /sinopacSPF/research/list.do?id=1709f20d3ff00000d8e2039e8984ed51 (Caused by ConnectTimeoutError(<HTTPSConnection(host='www.spf.com.tw', port=443) at 0x7fbcfe4b4810>, 'Connection to www.spf.com.tw timed out. (connect timeout=30)'))），略過
 【KD 追蹤】大盤日 KD(9,3,3) K 70.8 / D 67.8(昨 72.5 / 66.3);收盤 38,835,離滿足區下緣 39,546 還差 1.8%;下一交易日收盤≤ 38,700 會死亡交叉;提醒條件未成立
 【反彈目標機率】(隨機漫步模型,只看距離與波動,不是預測)
 ・從收盤 38,835 起算;下檔停損參考 = 近 60 日最低 34,848;年化波動 35%／45%／近 20 日 41%
