@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "note": "停損價 = 持股成本 × (1 − pct%),往上取到可掛單的價位;每天 13:30 後由 scripts/stops.mjs 算好寫回 data.json。by_code 可個別設 %,off 列出不要自動算的代號",
+  "pct": 10,
+  "by_code": {},
+  "off": []
+}

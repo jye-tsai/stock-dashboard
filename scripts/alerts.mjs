@@ -39,7 +39,7 @@ export function alertText(fire, stamp) {
       const vs = h.cost > 0 ? `成本 ${n2(h.cost)}(${pct(h.price / h.cost - 1)})` : '';
       if (day || vs) L.push([day, vs].filter(Boolean).join('｜'));
     }
-    L.push(kind === 'stop' ? '停損是你自己設的,執不執行由你決定。' : '目標價是你自己設的,要不要賣由你決定。');
+    L.push(kind === 'stop' ? (xs.some(({ h }) => h.stopAuto > 0 && h.stop === h.stopAuto) ? '停損是照持股成本自動算的,執不執行由你決定。' : '停損是你自己設的,執不執行由你決定。') : '目標價是你自己設的,要不要賣由你決定。');
   }
   return L.join('\n');
 }

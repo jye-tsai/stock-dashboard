@@ -266,6 +266,7 @@
     (local.holdings || []).forEach(function (h) {
       var r = h && h.code && byCode[h.code];
       if (!r) return;
+      if (r.stopAuto !== undefined && (!h.stop || h.stop === h.stopAuto) && h.cost === r.cost) { h.stop = r.stop; h.stopAuto = r.stopAuto; }   // 成本停損是 Action 算的;自己改過的不蓋
       SERVER_FIELDS.forEach(function (k) { if (r[k] !== undefined) h[k] = r[k]; else delete h[k]; });
       n++;
     });

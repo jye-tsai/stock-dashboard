@@ -64,6 +64,8 @@ def chips_lines():
         if au and au["from"] != au["to"]: L.append(f"🎯 買回區自動調整 {au['from'][0]:,}～{au['from'][1]:,} → {au['to'][0]:,}～{au['to'][1]:,}（明天起）")
         elif en.get("zone"): L.append(f"🎯 買回區 {en['zone'][0]:,}～{en['zone'][1]:,}（這波反彈 0.5～0.618 回檔）")
     if dr.get("head") and not dr_top: L += [dr["head"], "　" + dr["short"]]
+    el = t.get("entry_lights") or {}                                  # 進場燈號(2027-01-01):跟減碼警報放一起
+    if el.get("head"): L += [el["head"], "　" + el["short"]]
     MISS = {"inst": "外資現貨", "margin": "融資餘額", "opt": "選擇權", "pc": "P/C", "index": "加權指數",
             "mtx_retail": "小台散戶", "tmf_retail": "微台散戶", "txf.外資": "外資台指期"}
     miss = t.get("missing") or []; core = [MISS.get(k, k) for k in miss if k != "margin"]
@@ -178,6 +180,16 @@ def holdings_lines(d):
         L.append(f"⚠ 今日股價沒更新到收盤（最後 {pu or '無'}），上面是舊價；請檢查 Cloudflare 排程")
     return L
 
+def stop_lines(d):
+    """停損價(scripts/stops.mjs 盤後照成本算好寫回 data.json;自己設較緊的也列)。使用者 2027-01-01 要求每天算"""
+    hs = [h for h in (d.get("holdings") or []) if (h.get("lots") or 0) > 0 and (h.get("price") or 0) > 0 and (h.get("stop") or 0) > 0]
+    if not hs: return []
+    L = ["── 停損價(照成本)──"]
+    for h in hs:
+        gap = (h["price"] / h["stop"] - 1) * 100; own = "" if h.get("stopAuto") == h["stop"] else "・自設"
+        L.append(f"{h.get('code','')} {(h.get('name') or '')[:6]}　{fmt2(h['stop'])}{own}（" + (f"還差 {(1 - h['stop'] / h['price']) * 100:.1f}%" if gap > 0 else "⚠ 已跌破") + "）")
+    return L
+
 def watch_lines(d, title="── 觀察(等買回)──"):
     """holdings 裡 watch:true 的標的(張數 0、只看價):盤後 / 盤前 LINE 都帶一行價格。使用者 2026-12-19 要求追蹤 00878、0050"""
     ws = [h for h in (d.get("holdings") or []) if h.get("watch") and (h.get("price") or 0) > 0]
@@ -247,7 +259,7 @@ def main():
         print(f"notify: {chip_date} 已通知過，略過"); return
     try:
         d = load_data_json()
-        if d: lines += holdings_lines(d) + watch_lines(d) + trades_lines(d)
+        if d: lines += holdings_lines(d) + stop_lines(d) + watch_lines(d) + trades_lines(d)
     except Exception as e:
         lines.append(f"（庫存段讀取失敗：{e.__class__.__name__}）"); print("notify: holdings error", repr(e))
     story = (read_json(os.path.join(DATA_DIR, "latest.json"), {}) or {}).get("story") or {}

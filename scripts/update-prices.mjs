@@ -10,6 +10,7 @@ const PfCalc = createRequire(import.meta.url)('./calc.js');
 // 與前端共用的 data.json 編解碼(scripts/codec.js,UMD):v2 格式、確定性加密,沒變的 history 列 byte 相同,git 才有 delta
 const PfCodec = createRequire(import.meta.url)('./codec.js');
 import { scanAlerts, alertText, scheduleGapAlert, indexAlerts } from './alerts.mjs';   // 停損 / 目標價 / 排程斷線判斷(純函式,tests/alerts.test.mjs 直接測)
+import { applyStops } from './stops.mjs';                                         // 成本停損:盤後算好寫回 holdings[].stop(tests/stops.test.mjs)
 import { misQuote, misQuery, mergeLive } from './quote.mjs';                 // 即時價取捨:MIS 優先、Yahoo(延遲約 20 分)補(tests/quote.test.mjs)
 
 const FILE = process.env.DATA_FILE || 'data.json';
@@ -378,6 +379,13 @@ async function main() {
         else if (ok) { h.pricesMiss = h.pricesMiss || {}; h.pricesMiss[c] = 1; m++; }
       }
       if (f || m) console.log(`回補 ${c} 歷史價 ${f} 天;補不到 ${m} 天`);
+    }
+
+    if (stamp.slice(11, 16) >= '13:30') {                            // 收盤後:照持股成本重算停損價(設定 chips/stop_loss.json;失敗不影響股價更新)
+      try {
+        const ch = applyStops(data, JSON.parse(fs.readFileSync('chips/stop_loss.json', 'utf8')));
+        if (ch.length) console.log('成本停損更新:', ch.map(c => `${c.code} ${c.from || '無'} → ${c.to}`).join('、'));
+      } catch (e) { console.log('成本停損略過:', e.message); }
     }
 
     await sendAlerts(data, scanAlerts(data, stamp), stamp);   // 停損 / 目標價提醒(價格都更新完才檢查)

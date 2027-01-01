@@ -626,8 +626,17 @@ def kd_live(t, months=4):
     return r
 
 def derisk_live(t, months=9):
-    """減碼警報(chips/scripts/derisk.py):歷史 = 回測原始資料 + 每日存檔(較新,蓋過),最後一列是今天"""
+    """減碼警報(chips/scripts/derisk.py)"""
     import derisk as DR
+    return _replay(t, DR, months)
+
+def entry_lights_live(t, months=16):
+    """進場燈號(chips/scripts/entry_lights.py);一年高要 250 個交易日,往回抓 16 個月"""
+    import entry_lights as EL
+    return _replay(t, EL, months)
+
+def _replay(t, DR, months):
+    """歷史 = 回測原始資料 + 每日存檔(較新,蓋過),最後一列是今天"""
     cfg = DR.load_cfg()
     if not cfg.get("enabled", True): return None
     date = t["date"]; got = {}; y, m = int(date[:4]), int(date[5:7])
@@ -687,7 +696,7 @@ def describe_live(t, p, hist, cfg):
     return pg
 
 # ─────────────── 收尾 / 寫檔(單日與回補共用) ───────────────
-DERIVED = ("prev", "log", "claude_text", "insight", "panghu", "prev_summary", "generated_at", "spf", "story", "kd", "derisk")
+DERIVED = ("prev", "log", "claude_text", "insight", "panghu", "prev_summary", "generated_at", "spf", "story", "kd", "derisk", "entry_lights")
 def raw_fields(x):
     """只留 collect() 抓到的原始欄位(拿掉衍生 / 疊加的欄位)"""
     return {k: v for k, v in x.items() if k not in DERIVED}
@@ -731,9 +740,14 @@ def finish_day(t, p):
         dr = derisk_live(t)
         if dr: t["derisk"] = dr
     except Exception as e: log(f"  減碼警報計算失敗(不影響數據):{e.__class__.__name__}: {e}")
+    try:                                                                  # 進場燈號(使用者 2027-01-01;門檻在 chips/entry_lights.json)
+        el = entry_lights_live(t)
+        if el: t["entry_lights"] = el
+    except Exception as e: log(f"  進場燈號計算失敗(不影響數據):{e.__class__.__name__}: {e}")
     t["generated_at"] = tw_now().isoformat(timespec="seconds")
     t["claude_text"] = claude_text(t, p)
     if t.get("derisk"): t["claude_text"] += "\n【減碼警報】(三燈全亮才成立;歷史約 2/3 是假警報,只用來減少大跌傷害)\n" + "\n".join("・" + x for x in t["derisk"]["lines"])
+    if t.get("entry_lights"): t["claude_text"] += "\n【進場燈號】(看便宜程度與賣壓,不是見底預測)\n" + "\n".join("・" + x for x in t["entry_lights"]["lines"])
     if t.get("kd"):
         t["claude_text"] += "\n【KD 追蹤】" + t["kd"]["text"] + ("\n" + t["kd"]["alert"] if t["kd"].get("alert") else ";提醒條件未成立")
         if (t["kd"].get("prob") or {}).get("lines"):
